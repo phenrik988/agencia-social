@@ -99,6 +99,8 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "csp.middleware.CSPMiddleware",
     "apps.api.usage.CountUncountedApiCallsMiddleware",
+    # fork: mostra datas no fuso do avatar (precisa vir depois do RBACMiddleware)
+    "apps.ptbr.middleware.FusoHorarioMiddleware",
     # fork: traduz o HTML pronto para PT-BR (fica por último para ver a resposta final)
     "apps.ptbr.middleware.TraducaoMiddleware",
 ]

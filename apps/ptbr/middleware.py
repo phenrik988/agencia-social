@@ -2,8 +2,10 @@
 
 import json
 import logging
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.conf import settings
+from django.utils import timezone
 
 from .tradutor import tradutor
 
@@ -12,6 +14,37 @@ logger = logging.getLogger(__name__)
 # Caminhos que não passam pela tradução: admin do Django (já tem tradução própria),
 # API pública/MCP (contrato para agentes, deve ficar estável), arquivos e webhooks.
 IGNORAR = ("/admin/", "/api/", "/static/", "/media/", "/health/", "/webhooks/", "/.well-known/")
+
+
+class FusoHorarioMiddleware:
+    """Mostra datas e horas no fuso do avatar (ou da organização) em todas as telas.
+
+    O servidor continua em UTC (``TIME_ZONE``), que é como os horários são
+    gravados e como o código interpreta horários sem fuso vindos das APIs. Aqui
+    só ativamos o fuso de *exibição* durante a requisição, depois que o
+    RBACMiddleware descobriu qual avatar está aberto (por isso ``process_view``).
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        try:
+            return self.get_response(request)
+        finally:
+            timezone.deactivate()
+
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        ws = getattr(request, "workspace", None)
+        org = getattr(request, "org", None)
+        nome = (ws.effective_timezone if ws else None) or (org.default_timezone if org else None)
+        if not nome:
+            return None
+        try:
+            timezone.activate(ZoneInfo(nome))
+        except (ZoneInfoNotFoundError, ValueError):
+            logger.warning("fuso horário inválido: %s", nome)
+        return None
 
 
 class TraducaoMiddleware:

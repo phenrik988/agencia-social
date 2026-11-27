@@ -103,6 +103,10 @@ def test_datas_do_python(t):
     assert t.html("<h2>Thursday, November 27, 2026</h2>") == "<h2>Quinta-feira, 27 de novembro de 2026</h2>"
     assert t.html("<h2>Nov 23 – Nov 29, 2026</h2>") == "<h2>23 nov – 29 nov de 2026</h2>"
     assert t.html("<span>Mon 24</span>") == "<span>seg 24</span>"
+    assert t.html("<span>Nov 27, 3:05 PM</span>") == "<span>27 nov, 15:05</span>"
+    assert t.html("<span>Nov 27, 2026</span>") == "<span>27 nov 2026</span>"
+    assert t.html("<b>12:30 AM</b>") == "<b>00:30</b>"
+    assert t.html("<b>9:00 am</b>") == "<b>09:00</b>"
     # "May" no meio de uma frase não é data
     assert t.html("<p>You May proceed</p>") == "<p>You May proceed</p>"
 
@@ -141,6 +145,34 @@ def test_middleware_html_json_e_toast(monkeypatch, t):
     # API pública fica em inglês
     mw = TraducaoMiddleware(lambda r: HttpResponse("<b>Save</b>"))
     assert mw(rf.get("/api/v1/x")).content.decode() == "<b>Save</b>"
+
+
+def test_fuso_do_avatar_ativado_na_pagina():
+    from types import SimpleNamespace
+
+    from django.utils import timezone
+
+    from .middleware import FusoHorarioMiddleware
+
+    visto = {}
+
+    def view(request):
+        visto["tz"] = str(timezone.get_current_timezone())
+        return HttpResponse("ok")
+
+    mw = FusoHorarioMiddleware(lambda r: view(r))
+    req = RequestFactory().get("/x/")
+    org = SimpleNamespace(default_timezone="America/Sao_Paulo")
+    req.workspace = SimpleNamespace(effective_timezone="America/Sao_Paulo")
+    req.org = org
+    mw.process_view(req, view, (), {})
+    mw(req)
+    assert visto["tz"] == "America/Sao_Paulo"
+    # depois da resposta volta ao padrão do servidor (UTC)
+    assert str(timezone.get_current_timezone()) == "UTC"
+    # fuso inválido não derruba a página
+    req.workspace = SimpleNamespace(effective_timezone="Nada/Existe")
+    assert mw.process_view(req, view, (), {}) is None
 
 
 @override_settings(PTBR_ATIVO=False)

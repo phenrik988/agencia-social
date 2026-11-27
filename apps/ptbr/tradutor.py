@@ -116,10 +116,34 @@ RE_SO_DATA = re.compile(
 )
 
 
+RE_HORA_12 = re.compile(r"\b(\d{1,2}):(\d{2})\s?(AM|PM|am|pm)\b")
+RE_SO_HORA = re.compile(r"^\d{1,2}:\d{2}\s?(AM|PM|am|pm)$")
+RE_MES_DIA = re.compile(rf"^({_MA}|{_M}) (\d{{1,2}})(,\s*\d{{4}})?(,\s*\d{{1,2}}:\d{{2}})?$")
+
+
+def _hora_24(m) -> str:
+    h, minuto, ampm = int(m[1]), m[2], m[3].upper()
+    if ampm == "PM" and h != 12:
+        h += 12
+    if ampm == "AM" and h == 12:
+        h = 0
+    return f"{h:02d}:{minuto}"
+
+
 def _data(s: str) -> str | None:
-    """Datas geradas em inglês pelo Python (strftime) no formato brasileiro."""
-    if not RE_SO_DATA.match(s) or not RE_NOMES_DATA.search(s):
+    """Datas e horas geradas em inglês (strftime, |date) no formato brasileiro."""
+    if not RE_SO_DATA.match(s):
         return None
+    if RE_SO_HORA.match(s):
+        return RE_HORA_12.sub(_hora_24, s)
+    if not RE_NOMES_DATA.search(s):
+        return None
+    s = RE_HORA_12.sub(_hora_24, s)
+    m = RE_MES_DIA.match(s)
+    if m:  # "Nov 27, 15:00" -> "27 nov, 15:00" · "Nov 27, 2026" -> "27 nov 2026"
+        mes = MESES_ABREV.get(m[1]) or MESES[m[1]]
+        ano = f" {m[3].strip(', ')}" if m[3] else ""
+        return f"{int(m[2])} {mes}{ano}{m[4] or ''}"
     m = RE_MES_ANO.match(s)
     if m:
         return f"{MESES[m[1]].capitalize()} de {m[2]}"
