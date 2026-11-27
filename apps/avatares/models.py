@@ -1,6 +1,7 @@
-"""Dados próprios do fork, ligados a cada avatar (Workspace).
+"""Dados próprios do fork, ligados a cada avatar (Workspace) e perfil social.
 
 - ``SaudeAvatar``: estágio de aquecimento, saúde da conta e status do proxy.
+- ``RotinaAquecimento``: agenda e comportamento automatizado de um perfil social.
 - ``LinkRoteado``: link curto da bio (``/l/<codigo>``) que aponta para o link de
   afiliado final. Trocar o destino não muda o link que está na bio.
 - ``TrocaDestino``: histórico de cada troca de destino.
@@ -12,17 +13,67 @@ import re
 import secrets
 import string
 import uuid
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 from urllib.parse import urlparse
 
 from django.conf import settings
-from django.core.validators import RegexValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.utils import timezone
 
 # Dias de aquecimento até cada estágio (contados a partir de ``inicio_aquecimento``)
 DIAS_AQUECENDO = 7
 DIAS_MADURO = 21
+
+
+def dias_uteis():
+    """Segunda a sexta; o JSON usa o mesmo número de ``date.weekday()``."""
+    return [0, 1, 2, 3, 4]
+
+
+class RotinaAquecimento(models.Model):
+    perfil = models.OneToOneField(
+        "social_accounts.SocialAccount", on_delete=models.CASCADE, related_name="rotina_aquecimento"
+    )
+    ativo = models.BooleanField(default=False)
+    adspower_perfil_id = models.CharField(max_length=128, blank=True, default="")
+    dias_semana = models.JSONField(default=dias_uteis, blank=True)
+    horario_inicio = models.TimeField(default=time(9, 0))
+    sessoes_por_dia = models.PositiveSmallIntegerField(
+        default=1, validators=[MinValueValidator(1), MaxValueValidator(12)]
+    )
+    intervalo_sessoes_min = models.PositiveSmallIntegerField(
+        default=180, validators=[MinValueValidator(15), MaxValueValidator(1440)]
+    )
+    scroll_min_segundos = models.PositiveSmallIntegerField(
+        default=30, validators=[MinValueValidator(5), MaxValueValidator(600)]
+    )
+    scroll_max_segundos = models.PositiveSmallIntegerField(
+        default=90, validators=[MinValueValidator(5), MaxValueValidator(600)]
+    )
+    curtidas_minimas = models.PositiveSmallIntegerField(default=0, validators=[MaxValueValidator(50)])
+    curtidas_maximas = models.PositiveSmallIntegerField(default=2, validators=[MaxValueValidator(50)])
+    watch_min_segundos = models.PositiveSmallIntegerField(
+        default=5, validators=[MinValueValidator(0), MaxValueValidator(600)]
+    )
+    watch_max_segundos = models.PositiveSmallIntegerField(
+        default=30, validators=[MinValueValidator(0), MaxValueValidator(600)]
+    )
+    pausa_min_segundos = models.PositiveSmallIntegerField(
+        default=2, validators=[MinValueValidator(1), MaxValueValidator(120)]
+    )
+    pausa_max_segundos = models.PositiveSmallIntegerField(
+        default=6, validators=[MinValueValidator(1), MaxValueValidator(120)]
+    )
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "rotina de aquecimento"
+        verbose_name_plural = "rotinas de aquecimento"
+
+    def __str__(self):
+        return f"Aquecimento de {self.perfil}"
 
 
 class Estagio(models.TextChoices):

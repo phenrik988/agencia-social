@@ -1,0 +1,229 @@
+{% load static %}
+<div class="workflow-shell">
+    <div class="workflow-canvas" data-workflow-canvas data-storage-key="workflow-nodes-v3-{% if lote %}{{ lote.id }}{% else %}novo-{{ request.workspace.id }}{% endif %}" {% if lote %}data-status-url="{% url 'producao:status' workspace_id=request.workspace.id lote_id=lote.id %}"{% endif %}>
+        <div class="workflow-viewport" data-viewport>
+            <div class="workflow-topbar">
+                <div class="workflow-identity">
+                    <span class="workflow-brand-mark" aria-hidden="true"><i></i></span>
+                    <div>
+                        {% if form %}<strong>Workflow de Produção</strong><small>Novo job · clique nos nós para configurar</small>
+                        {% else %}<strong>{{ lote.nome_planilha }}</strong><small>{{ lote.perfil.account_name }} · <span data-lote-status>{{ lote.get_status_display }}</span></small>{% endif %}
+                    </div>
+                </div>
+                <div class="workflow-version">FÁBRICA DE VÍDEOS · V1</div>
+            </div>
+            <div class="workflow-toolbar">
+                {% if form %}<button type="button" data-jobs-toggle>Jobs <span>{{ lotes|length }}</span></button>{% else %}<a href="{% url 'producao:index' workspace_id=request.workspace.id %}" title="Voltar aos workflows">← Jobs</a>{% endif %}
+                <button type="button" data-zoom-out title="Reduzir zoom">−</button>
+                <span data-zoom-label>100%</span>
+                <button type="button" data-zoom-in title="Aumentar zoom">+</button>
+                <button type="button" data-reset title="Centralizar e restaurar posições">Resetar</button>
+            </div>
+            <div class="workflow-world" data-world>
+                <svg class="workflow-edges" width="1900" height="760" aria-hidden="true" data-edges></svg>
+                {% for etapa in etapas %}
+                <button type="button" class="workflow-node" data-node data-stage="{{ etapa.numero }}" data-state="{{ etapa.estado }}" aria-label="Abrir etapa {{ etapa.numero }}: {{ etapa.titulo }}">
+                    <span class="workflow-node-top">
+                        <span class="workflow-node-icon">
+                            {% if etapa.numero == 1 %}<svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 16V4m0 0L8 8m4-4 4 4M5 20h14"/></svg>
+                            {% elif etapa.numero == 2 %}<svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                            {% elif etapa.numero == 3 %}<svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-12-2 16"/></svg>
+                            {% elif etapa.numero == 4 %}<svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 1v3m6-3v3M9 20v3m6-3v3M1 9h3m-3 6h3m16-6h3m-3 6h3"/></svg>
+                            {% else %}<svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg>{% endif %}
+                        </span>
+                        <span class="workflow-node-copy">
+                            <small>ETAPA 0{{ etapa.numero }}</small>
+                            <strong>{{ etapa.titulo }}</strong>
+                        </span>
+                        <span class="workflow-node-state-icon" data-state-icon></span>
+                    </span>
+                    <span class="workflow-node-detail" data-node-detail>{{ etapa.detalhe }}</span>
+                    <span class="workflow-node-footer">
+                        <span class="workflow-node-status" data-node-status>{% if etapa.estado == "concluido" %}Concluído{% elif etapa.estado == "processando" %}Processando{% elif etapa.estado == "erro" %}Falhou{% else %}Aguardando{% endif %}</span>
+                        <span>Configurar →</span>
+                    </span>
+                    <i class="workflow-port workflow-port-in"></i><i class="workflow-port workflow-port-out"></i>
+                </button>
+                {% endfor %}
+            </div>
+            <div class="workflow-help">Rode o scroll para dar zoom · arraste o fundo para navegar · clique no nó para configurar</div>
+            {% if lote %}<div class="workflow-lote-error" data-lote-error {% if not lote.erro %}hidden{% endif %}>{{ lote.erro }}</div>{% endif %}
+        </div>
+        {% if lote %}
+        <div class="workflow-total-progress">
+            <span>Progresso geral</span><div><i data-total-bar style="width:{{ progresso }}%"></i></div><strong data-total-label>{{ progresso }}%</strong>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if form %}
+    <aside class="workflow-jobs-panel" data-jobs-panel hidden aria-label="Jobs recentes">
+        <header><div><small>AVATAR ATUAL</small><strong>Jobs recentes</strong></div><button type="button" data-jobs-close aria-label="Fechar jobs">×</button></header>
+        <div class="workflow-jobs-list">
+            {% for job in lotes %}
+            <a href="{% url 'producao:detalhe' workspace_id=request.workspace.id lote_id=job.id %}">
+                <span><strong>{{ job.nome_planilha }}</strong><small>{{ job.perfil.account_name }} · {{ job.criado_em|date:"d/m H:i" }}</small></span>
+                <span>{{ job.get_status_display }}</span>
+            </a>
+            {% empty %}<p>Nenhum job criado. Comece pelo nó Input de Dados.</p>{% endfor %}
+        </div>
+    </aside>
+    {% endif %}
+
+    <div class="workflow-overlay" data-close-drawer></div>
+    <aside class="workflow-drawer" data-drawer aria-hidden="true" aria-label="Configuração da etapa">
+        <header>
+            <div><small>WORKFLOW DE PRODUÇÃO</small><h3 data-drawer-title>Etapa</h3></div>
+            <button type="button" data-close-drawer aria-label="Fechar painel">×</button>
+        </header>
+        <div class="workflow-drawer-body">
+            {% for etapa in etapas %}
+            <section data-panel="{{ etapa.numero }}" hidden>
+                <div class="workflow-drawer-intro"><span>0{{ etapa.numero }}</span><p>{{ etapa.detalhe }}</p></div>
+
+                {% if etapa.numero == 1 %}
+                    {% if form %}
+                    <label class="workflow-field"><span>Perfil de destino</span>{{ form.perfil }}{% for erro in form.perfil.errors %}<small class="workflow-error">{{ erro }}</small>{% endfor %}</label>
+                    <label class="workflow-field"><span>Planilha de roteiros</span>{{ form.planilha }}{% for erro in form.planilha.errors %}<small class="workflow-error">{{ erro }}</small>{% endfor %}</label>
+                    <div class="workflow-upload-hint"><strong>CSV UTF-8 ou XLSX</strong><span>Máximo 5 MB · 200 roteiros</span><code>roteiro, titulo, prompt_imagem</code></div>
+                    <p class="workflow-selected-file" data-selected-file>Nenhum arquivo selecionado.</p>
+                    {% else %}
+                    <dl class="workflow-definition"><div><dt>Arquivo</dt><dd>{{ lote.nome_planilha }}</dd></div><div><dt>Roteiros validados</dt><dd>{{ itens|length }}</dd></div><div><dt>Perfil</dt><dd>{{ lote.perfil.account_name }}</dd></div></dl>
+                    <a class="workflow-action secondary" href="{% url 'producao:baixar_planilha' workspace_id=request.workspace.id lote_id=lote.id %}">Baixar planilha original</a>
+                    {% endif %}
+                {% elif etapa.numero == 2 %}
+                    {% if form %}
+                    <label class="workflow-field"><span>Avatar da IA</span>{{ form.avatar }}{% for erro in form.avatar.errors %}<small class="workflow-error">{{ erro }}</small>{% endfor %}</label>
+                    <label class="workflow-field"><span>Voz</span>{{ form.voz }}{% for erro in form.voz.errors %}<small class="workflow-error">{{ erro }}</small>{% endfor %}</label>
+                    <label class="workflow-field"><span>Estilo visual</span>{{ form.estilo }}{% for erro in form.estilo.errors %}<small class="workflow-error">{{ erro }}</small>{% endfor %}</label>
+                    <label class="workflow-field"><span>Prompt de imagem base</span>{{ form.prompt_imagem }}{% for erro in form.prompt_imagem.errors %}<small class="workflow-error">{{ erro }}</small>{% endfor %}</label>
+                    <p class="workflow-muted">O prompt base será combinado com a coluna <code>prompt_imagem</code> de cada roteiro.</p>
+                    {% else %}
+                    <dl class="workflow-definition"><div><dt>Avatar</dt><dd>{{ lote.avatar }}</dd></div><div><dt>Voz</dt><dd>{{ lote.voz }}</dd></div><div><dt>Estilo</dt><dd>{{ lote.estilo }}</dd></div></dl>
+                    <div class="workflow-prompt"><span>Prompt base</span><p>{{ lote.prompt_imagem|default:"Nenhum prompt base." }}</p></div>
+                    {% endif %}
+                {% elif etapa.numero == 3 %}
+                    {% if form %}
+                    <div class="workflow-command-box"><span>SAÍDA DESTA ETAPA</span><strong>Lote validado no Dashboard</strong><p>O próximo comando, já no lote criado, gerará o manifesto privado e ligará a GPU.</p></div>
+                    {% if form.non_field_errors %}<div class="workflow-error">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+                    <button type="submit" class="workflow-action">Validar dados e criar lote</button>
+                    {% else %}
+                    <div class="workflow-command-box"><span>JOB_CONFIG.JSON</span><strong>{% if lote.job_config_sha256 %}#{{ lote.job_config_sha256|slice:":16" }}{% else %}Ainda não gerado{% endif %}</strong><p>O Dashboard salva o manifesto no S3/R2 e chama a provedora com Idempotency-Key.</p></div>
+                    {% if lote.status == "rascunho" %}
+                    <form method="post" action="{% url 'producao:enviar' workspace_id=request.workspace.id lote_id=lote.id %}">{% csrf_token %}<button type="submit" class="workflow-action" {% if not gpu_pronta %}disabled title="Configure S3 e GPU primeiro"{% endif %}>Gerar job e ligar GPU</button></form>
+                    {% if not gpu_pronta %}<p class="workflow-error">Configure S3/R2, GPU_API_URL, GPU_API_TOKEN e GPU_RENDER_COMMAND.</p>{% endif %}
+                    {% else %}<p class="workflow-muted">Comando enviado. Para evitar custo duplicado, este lote não pode ser disparado novamente.</p>{% endif %}
+                    {% endif %}
+                {% elif etapa.numero == 4 %}
+                    <div class="workflow-command-box"><span>GPU WORKER</span><strong data-gpu-instance>{% if lote %}{{ lote.gpu_instance_id|default:"Aguardando instância" }}{% else %}Disponível após criar o lote{% endif %}</strong><p>A instância baixa o manifesto, processa a fila e publica o progresso por webhook assinado.</p></div>
+                    {% if lote %}<p class="workflow-muted">O Dashboard não processa vídeo. Aguardando → Renderizando → Finalizado.</p>{% endif %}
+                {% else %}
+                    <div class="workflow-command-box"><span>ENTREGA</span><strong>S3/R2 → Biblioteca de Mídia</strong><p>A GPU envia o MP4 direto ao storage. O Dashboard valida o objeto e libera download e postagem.</p></div>
+                    {% if lote %}
+                    <p class="workflow-muted">O desligamento da GPU ocorre após o processamento da fila e os uploads.</p>
+                    <section class="workflow-videos">
+                        <header><div><small>FILA DO JOB</small><h3>Vídeos em produção</h3></div></header>
+                        {% for item in itens %}
+                        <article data-item-id="{{ item.id }}">
+                            <div class="workflow-video-main">
+                                <div><strong>{{ item.titulo }}</strong><span data-item-status>{{ item.get_status_display }}</span></div>
+                                <p>{{ item.roteiro|truncatechars:120 }}</p>
+                                <small data-item-error {% if not item.erro %}hidden{% endif %}>{{ item.erro }}</small>
+                                <div class="workflow-item-track"><i data-item-bar style="width:{{ item.progresso }}%"></i></div>
+                            </div>
+                            <strong data-item-progress>{{ item.progresso }}%</strong>
+                            <div class="workflow-video-actions">
+                                <a data-item-download class="workflow-action secondary" {% if item.media_asset %}href="{% url 'media_library:asset_download' workspace_id=request.workspace.id asset_id=item.media_asset.id %}"{% else %}hidden{% endif %}>Download</a>
+                                <a data-item-library class="workflow-action" {% if item.media_asset %}href="{% url 'media_library:asset_detail' workspace_id=request.workspace.id asset_id=item.media_asset.id %}"{% else %}hidden{% endif %}>Biblioteca / postagem</a>
+                            </div>
+                        </article>
+                        {% endfor %}
+                    </section>
+                    {% endif %}
+                {% endif %}
+            </section>
+            {% endfor %}
+        </div>
+    </aside>
+</div>
+
+<style>
+    @font-face { font-family:"Outfit"; src:url("{% static 'fonts/outfit-regular.ttf' %}") format("truetype"); font-weight:400; font-style:normal; font-display:swap; }
+    @font-face { font-family:"Outfit"; src:url("{% static 'fonts/outfit-semibold.ttf' %}") format("truetype"); font-weight:600; font-style:normal; font-display:swap; }
+    .workflow-shell { position:relative; }
+    .workflow-canvas { border:1px solid rgba(255,255,255,.09); border-radius:18px; overflow:hidden; background:#090d14; box-shadow:0 22px 70px rgba(0,0,0,.28); }
+    .workflow-viewport { position:relative; height:570px; overflow:hidden; cursor:grab; touch-action:none; background-image:radial-gradient(rgba(148,163,184,.18) 1px,transparent 1px); background-size:24px 24px; }
+    .workflow-viewport:active { cursor:grabbing; }
+    .workflow-world { position:absolute; width:1900px; height:760px; transform-origin:0 0; }
+    .workflow-edges { position:absolute; inset:0; overflow:visible; pointer-events:none; }
+    .workflow-edge { fill:none; stroke:#334155; stroke-width:2; vector-effect:non-scaling-stroke; transition:stroke .25s; }
+    .workflow-edge.active { stroke:#34d399; stroke-dasharray:8 9; filter:drop-shadow(0 0 5px rgba(52,211,153,.7)); animation:workflow-flow .8s linear infinite; }
+    .workflow-edge.processing { stroke:#60a5fa; filter:drop-shadow(0 0 6px rgba(96,165,250,.8)); }
+    @keyframes workflow-flow { to { stroke-dashoffset:-17; } }
+    .workflow-node { position:absolute; width:248px; min-height:176px; padding:14px; text-align:left; color:#f2f2f2; border:1px solid #36373c; border-radius:14px; background:linear-gradient(150deg,rgba(38,39,43,.94),rgba(25,25,28,.94)); backdrop-filter:blur(14px); box-shadow:0 12px 26px rgba(0,0,0,.35),inset 0 1px rgba(255,255,255,.035); cursor:grab; user-select:none; transition:border-color .2s,box-shadow .2s; }
+    .workflow-node:hover { border-color:rgba(96,165,250,.65); box-shadow:0 14px 38px rgba(0,0,0,.35),0 0 0 3px rgba(96,165,250,.08); }
+    .workflow-node:active { cursor:grabbing; }
+    .workflow-node[data-state="concluido"] { border-color:rgba(52,211,153,.75); box-shadow:0 12px 30px rgba(0,0,0,.25),0 0 20px rgba(52,211,153,.1); }
+    .workflow-node[data-state="processando"] { border-color:#60a5fa; animation:workflow-node-pulse 1.8s ease-in-out infinite; }
+    .workflow-node[data-state="erro"] { border-color:#fb7185; }
+    .workflow-node[data-state="pronto"] { border-color:#fbbf24; }
+    @keyframes workflow-node-pulse { 50% { box-shadow:0 0 0 5px rgba(96,165,250,.09),0 0 28px rgba(96,165,250,.2); } }
+    .workflow-node-top { display:flex; align-items:center; gap:10px; }
+    .workflow-node-icon { display:flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:8px; background:transparent; color:var(--node-accent); flex-shrink:0; }
+    .workflow-node-copy { min-width:0; flex:1; } .workflow-node-copy small { display:block; color:#64748b; font-size:.5625rem; letter-spacing:.12em; } .workflow-node-copy strong { display:block; margin-top:3px; font-size:.8125rem; line-height:1.25; }
+    .workflow-node-state-icon { width:9px; height:9px; border-radius:50%; background:#475569; } [data-state="concluido"] .workflow-node-state-icon { background:#34d399; box-shadow:0 0 9px #34d399; } [data-state="processando"] .workflow-node-state-icon { background:#60a5fa; box-shadow:0 0 9px #60a5fa; } [data-state="erro"] .workflow-node-state-icon { background:#fb7185; }
+    .workflow-node-detail { display:flex; align-items:center; min-height:54px; margin:13px 0 10px; padding:11px 12px; border:1px solid #292a2e; border-radius:9px; background:#141518; color:#a6a7ad; font-size:.6875rem; line-height:1.5; overflow-wrap:anywhere; }
+    .workflow-node-footer { display:flex; justify-content:space-between; align-items:center; padding-top:9px; border-top:1px solid #343539; color:var(--node-accent); font-size:.625rem; }
+    .workflow-node-status { color:#94a3b8; font-weight:700; } [data-state="concluido"] .workflow-node-status { color:#6ee7b7; } [data-state="processando"] .workflow-node-status { color:#93c5fd; } [data-state="erro"] .workflow-node-status { color:#fda4af; }
+    .workflow-port { position:absolute; top:50%; width:10px; height:10px; border:2px solid var(--node-accent); border-radius:50%; background:#17181b; transform:translateY(-50%); box-shadow:0 0 8px color-mix(in srgb,var(--node-accent) 45%,transparent); } .workflow-port-in { left:-6px; } .workflow-port-out { right:-6px; }
+    .workflow-toolbar { position:absolute; top:12px; right:14px; display:flex; align-items:center; gap:4px; padding:5px; border:1px solid rgba(148,163,184,.16); border-radius:10px; background:rgba(15,23,42,.85); backdrop-filter:blur(10px); }
+    .workflow-toolbar button { min-width:28px; height:28px; padding:0 8px; border-radius:6px; color:#cbd5e1; font-size:.75rem; } .workflow-toolbar button:hover { background:rgba(148,163,184,.12); } .workflow-toolbar span { min-width:42px; text-align:center; color:#64748b; font-size:.625rem; }
+    .workflow-help { position:absolute; bottom:15px; left:50%; transform:translateX(-50%); color:#475569; font-size:.625rem; white-space:nowrap; pointer-events:none; }
+    .workflow-total-progress { display:grid; grid-template-columns:auto 1fr 40px; align-items:center; gap:14px; padding:13px 18px; border-top:1px solid rgba(148,163,184,.1); color:#94a3b8; font-size:.6875rem; } .workflow-total-progress > div { height:5px; border-radius:9px; background:#1e293b; overflow:hidden; } .workflow-total-progress i { display:block; height:100%; background:linear-gradient(90deg,#60a5fa,#34d399); transition:width .4s; }
+    .workflow-overlay { position:fixed; inset:0; z-index:300; background:rgba(2,6,23,.55); opacity:0; visibility:hidden; transition:.2s; }
+    .workflow-drawer { position:fixed; z-index:301; top:0; right:0; width:min(420px,100vw); height:100vh; background:rgba(10,15,25,.97); border-left:1px solid rgba(148,163,184,.17); color:#e2e8f0; box-shadow:-20px 0 70px rgba(0,0,0,.4); transform:translateX(102%); transition:transform .25s ease; backdrop-filter:blur(24px); }
+    .workflow-shell.drawer-open .workflow-overlay { opacity:1; visibility:visible; } .workflow-shell.drawer-open .workflow-drawer { transform:translateX(0); }
+    .workflow-drawer header { display:flex; align-items:center; justify-content:space-between; padding:22px; border-bottom:1px solid rgba(148,163,184,.12); } .workflow-drawer header small { color:#64748b; font-size:.5625rem; letter-spacing:.13em; } .workflow-drawer header h3 { margin-top:4px; font-size:1.125rem; } .workflow-drawer header button { width:34px; height:34px; border-radius:8px; background:rgba(148,163,184,.08); color:#94a3b8; font-size:1.5rem; }
+    .workflow-drawer-body { height:calc(100vh - 80px); overflow-y:auto; padding:22px; }
+    .workflow-drawer-intro { display:flex; align-items:center; gap:12px; margin-bottom:24px; } .workflow-drawer-intro span { display:flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:10px; background:rgba(96,165,250,.12); color:#93c5fd; font-weight:700; } .workflow-drawer-intro p { color:#94a3b8; font-size:.75rem; }
+    .workflow-field { display:block; margin-bottom:17px; } .workflow-field > span { display:block; margin-bottom:6px; color:#cbd5e1; font-size:.75rem; font-weight:600; } .workflow-field input, .workflow-field select, .workflow-field textarea { width:100%; border:1px solid rgba(148,163,184,.2); border-radius:9px; background:rgba(15,23,42,.8); color:#e2e8f0; padding:10px 12px; color-scheme:dark; } .workflow-field input[type="file"] { padding:14px; border-style:dashed; }
+    .workflow-upload-hint, .workflow-command-box, .workflow-prompt { display:flex; flex-direction:column; gap:5px; padding:14px; border:1px solid rgba(148,163,184,.14); border-radius:10px; background:rgba(30,41,59,.42); } .workflow-upload-hint strong, .workflow-command-box strong { font-size:.8125rem; } .workflow-upload-hint span, .workflow-command-box p, .workflow-muted, .workflow-prompt p { color:#94a3b8; font-size:.75rem; line-height:1.55; } .workflow-upload-hint code, .workflow-command-box span, .workflow-prompt span { color:#60a5fa; font-size:.625rem; letter-spacing:.06em; }
+    .workflow-selected-file { margin-top:12px; color:#34d399; font-size:.75rem; overflow-wrap:anywhere; } .workflow-error { display:block; color:#fda4af; font-size:.75rem; margin-top:6px; }
+    .workflow-action { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:0 15px; margin-top:18px; border-radius:9px; background:#2563eb; color:#eff6ff; font-size:.75rem; font-weight:700; cursor:pointer; } .workflow-action:hover { background:#3b82f6; } .workflow-action:disabled { opacity:.45; cursor:not-allowed; } .workflow-action.secondary { background:rgba(148,163,184,.09); border:1px solid rgba(148,163,184,.18); color:#cbd5e1; }
+    .workflow-definition { margin:0 0 15px; } .workflow-definition div { padding:12px 0; border-bottom:1px solid rgba(148,163,184,.1); } .workflow-definition dt { color:#64748b; font-size:.625rem; text-transform:uppercase; } .workflow-definition dd { color:#e2e8f0; font-size:.8125rem; margin-top:4px; overflow-wrap:anywhere; }
+    .workflow-prompt { margin-top:16px; }
+    .workflow-lote-error { margin-top:14px; padding:12px 14px; border:1px solid rgba(251,113,133,.35); border-radius:10px; background:rgba(159,18,57,.16); color:#fda4af; font-size:.75rem; }
+    .workflow-videos { margin-top:18px; border:1px solid rgba(148,163,184,.13); border-radius:15px; overflow:hidden; background:#0d1320; color:#e2e8f0; }
+    .workflow-videos > header { display:flex; justify-content:space-between; align-items:center; padding:16px 18px; border-bottom:1px solid rgba(148,163,184,.1); } .workflow-videos header small { color:#64748b; font-size:.5625rem; letter-spacing:.12em; } .workflow-videos header h3 { font-size:.875rem; margin-top:3px; } .workflow-videos header > span { color:#93c5fd; font-size:.6875rem; }
+    .workflow-videos article { display:flex; align-items:center; gap:16px; padding:16px 18px; border-bottom:1px solid rgba(148,163,184,.08); } .workflow-videos article:last-child { border-bottom:0; }
+    .workflow-video-main { flex:1; min-width:0; } .workflow-video-main > div:first-child { display:flex; align-items:center; gap:8px; } .workflow-video-main strong { font-size:.8125rem; } .workflow-video-main [data-item-status] { padding:2px 7px; border-radius:999px; background:rgba(96,165,250,.1); color:#93c5fd; font-size:.625rem; } .workflow-video-main p { margin-top:5px; color:#94a3b8; font-size:.75rem; } .workflow-video-main small { display:block; margin-top:5px; color:#fda4af; }
+    .workflow-item-track { height:4px; margin-top:10px; border-radius:9px; background:#1e293b; overflow:hidden; } .workflow-item-track i { display:block; height:100%; background:linear-gradient(90deg,#60a5fa,#34d399); transition:width .4s; }
+    .workflow-videos article > strong { color:#94a3b8; font-size:.75rem; } .workflow-video-actions { display:flex; gap:6px; } .workflow-video-actions .workflow-action { min-height:32px; margin:0; font-size:.6875rem; white-space:nowrap; }
+    .workflow-main { position:relative; min-height:0; overflow:hidden; background:#0d0d0d; }
+    .workflow-main > .mb-4 { position:absolute; top:76px; left:20px; right:20px; z-index:250; margin:0; pointer-events:none; }
+    .workflow-content, .workflow-page-form { flex:1; min-height:0; height:100%; overflow:hidden; }
+    .workflow-shell, .workflow-canvas { position:relative; width:100%; height:100%; min-height:0; font-family:"Outfit",sans-serif; }
+    .workflow-canvas { border:0; border-radius:0; box-shadow:none; background:#0d0d0d; }
+    .workflow-viewport { height:100%; min-height:0; border-radius:0; background-color:#0d0d0d; background-image:radial-gradient(rgba(255,255,255,.105) .8px,transparent .8px); background-size:20px 20px; }
+    .workflow-topbar { position:absolute; z-index:60; top:0; left:0; right:0; display:flex; align-items:flex-start; justify-content:space-between; padding:16px 20px; pointer-events:none; background:linear-gradient(180deg,rgba(13,13,13,.88),rgba(13,13,13,0)); }
+    .workflow-brand-mark { position:relative; display:block; width:24px; height:15px; border:2px solid #f5f5f5; border-radius:50%; transform:rotate(-42deg); } .workflow-brand-mark i { position:absolute; inset:3px 6px; border:1px solid #f5f5f5; border-radius:50%; }
+    .workflow-version { position:absolute; top:27px; left:50%; transform:translateX(-50%); color:#4b4b50; font-size:.5625rem; letter-spacing:.16em; white-space:nowrap; }
+    .workflow-identity { display:flex; align-items:center; gap:12px; padding:10px 14px; border:1px solid #2d2e32; border-radius:11px; background:rgba(27,28,31,.8); backdrop-filter:blur(16px); box-shadow:0 8px 24px rgba(0,0,0,.24); }
+    .workflow-identity strong { display:block; max-width:380px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#f0f0f1; font-size:.75rem; font-weight:500; } .workflow-identity small { display:block; margin-top:2px; color:#6d6e75; font-size:.625rem; }
+    .workflow-toolbar { position:absolute; z-index:65; top:50%; right:16px; transform:translateY(-50%); display:flex; flex-direction:column; flex-shrink:0; gap:5px; padding:6px; border:1px solid #2c2d31; border-radius:12px; pointer-events:auto; background:rgba(26,27,30,.8); backdrop-filter:blur(18px); box-shadow:0 12px 30px rgba(0,0,0,.28); }
+    .workflow-toolbar button, .workflow-toolbar a { min-width:32px; width:32px; height:32px; padding:0; display:flex; align-items:center; justify-content:center; border-radius:7px; color:#c5c6ca; font-size:.75rem; } .workflow-toolbar button:hover, .workflow-toolbar a:hover { background:#303136; }
+    .workflow-toolbar [data-jobs-toggle], .workflow-toolbar a { width:auto; min-width:44px; padding:0 5px; font-size:.5625rem; } .workflow-toolbar [data-jobs-toggle] span { display:none; }
+    .workflow-toolbar [data-reset] { width:44px; font-size:0; } .workflow-toolbar [data-reset]::after { content:"⌖"; font-size:1rem; }
+    .workflow-node[data-stage="1"] { --node-accent:#6DB5FF; } .workflow-node[data-stage="2"] { --node-accent:#FEFA3D; } .workflow-node[data-stage="3"] { --node-accent:#FF5DE7; } .workflow-node[data-stage="4"] { --node-accent:#a78bfa; } .workflow-node[data-stage="5"] { --node-accent:#34d399; }
+    .workflow-node[data-stage="4"], .workflow-node[data-stage="5"] { background:radial-gradient(circle at 80% 0,rgba(109,181,255,.08),transparent 42%),linear-gradient(150deg,rgba(38,39,43,.95),rgba(25,25,28,.95)); }
+    .workflow-node[data-stage="5"] { background:radial-gradient(circle at 75% 0,rgba(255,93,231,.1),transparent 45%),linear-gradient(150deg,rgba(38,39,43,.95),rgba(25,25,28,.95)); }
+    .workflow-total-progress { position:absolute; z-index:40; bottom:20px; left:50%; transform:translateX(-50%); width:360px; max-width:calc(100% - 40px); border:1px solid rgba(148,163,184,.13); border-radius:11px; background:rgba(15,23,42,.76); backdrop-filter:blur(16px); }
+    .workflow-help { bottom:24px; left:20px; transform:none; z-index:30; }
+    .workflow-lote-error { position:absolute; z-index:55; top:78px; left:20px; max-width:520px; margin:0; background:rgba(55,10,25,.88); backdrop-filter:blur(14px); }
+    .workflow-jobs-panel { position:absolute; z-index:100; top:76px; left:20px; width:370px; max-width:calc(100% - 40px); max-height:calc(100% - 100px); overflow:hidden; border:1px solid rgba(148,163,184,.17); border-radius:14px; background:rgba(10,15,25,.94); color:#e2e8f0; box-shadow:0 22px 60px rgba(0,0,0,.45); backdrop-filter:blur(22px); }
+    .workflow-jobs-panel > header { display:flex; justify-content:space-between; align-items:center; padding:15px 16px; border-bottom:1px solid rgba(148,163,184,.12); } .workflow-jobs-panel header small { display:block; color:#64748b; font-size:.5625rem; letter-spacing:.12em; } .workflow-jobs-panel header strong { display:block; margin-top:3px; font-size:.875rem; } .workflow-jobs-panel header button { color:#94a3b8; font-size:1.25rem; }
+    .workflow-jobs-list { max-height:calc(100vh - 190px); overflow-y:auto; } .workflow-jobs-list a { display:flex; align-items:center; gap:10px; padding:13px 16px; border-bottom:1px solid rgba(148,163,184,.09); } .workflow-jobs-list a:hover { background:rgba(96,165,250,.07); } .workflow-jobs-list a > span:first-child { flex:1; min-width:0; } .workflow-jobs-list strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.75rem; } .workflow-jobs-list small { color:#64748b; font-size:.625rem; } .workflow-jobs-list a > span:last-child { color:#93c5fd; font-size:.625rem; } .workflow-jobs-list > p { padding:22px; text-align:center; color:#64748b; font-size:.75rem; }
+    .workflow-drawer .workflow-videos { margin-top:18px; background:transparent; border-color:rgba(148,163,184,.12); }
+    .workflow-drawer .workflow-videos > header { display:none; } .workflow-drawer .workflow-videos article { display:block; padding:13px; } .workflow-drawer .workflow-video-actions { flex-wrap:wrap; margin-top:10px; } .workflow-drawer .workflow-videos article > strong { display:block; margin-top:7px; text-align:right; }
+    @media (max-width:700px) { .workflow-topbar { padding:10px; } .workflow-identity small, .workflow-help { display:none; } .workflow-identity strong { max-width:130px; } .workflow-toolbar [data-reset] { display:none; } .workflow-total-progress { bottom:12px; } .workflow-jobs-panel { top:64px; left:10px; max-width:calc(100% - 20px); } }
+</style>

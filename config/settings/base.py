@@ -22,6 +22,15 @@ DEBUG = env("DEBUG")
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 APP_URL = env("APP_URL")
 
+# Fábrica de Vídeos: a provedora liga uma GPU que baixa o manifesto privado,
+# renderiza fora do Dashboard e envia os arquivos diretamente ao S3/R2.
+GPU_API_URL = env("GPU_API_URL", default="")
+GPU_API_TOKEN = env("GPU_API_TOKEN", default="")
+GPU_RENDER_COMMAND = env("GPU_RENDER_COMMAND", default="")
+GPU_SHUTDOWN_COMMAND = env("GPU_SHUTDOWN_COMMAND", default="shutdown -h now")
+GPU_API_TIMEOUT = env.int("GPU_API_TIMEOUT", default=60)
+PRODUCAO_UPLOAD_URL_EXPIRE = env.int("PRODUCAO_UPLOAD_URL_EXPIRE", default=21600)
+
 # Application definition
 
 DJANGO_APPS = [
@@ -77,6 +86,7 @@ LOCAL_APPS = [
     "apps.oauth_server",
     "apps.analytics",
     "apps.avatares",  # fork: tela inicial de avatares (contêineres)
+    "apps.producao",  # fork: orquestração de vídeos em GPU externa
     "apps.ptbr",  # fork: tradução da interface para PT-BR
     "theme",
 ]

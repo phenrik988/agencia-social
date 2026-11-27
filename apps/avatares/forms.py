@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import LinkRoteado, SaudeAvatar
+from .models import LinkRoteado, RotinaAquecimento, SaudeAvatar
 
 CLASSE = "form-input-styled"
 
@@ -43,6 +43,92 @@ class LinkForm(forms.ModelForm):
         if not destino.lower().startswith(("http://", "https://")):
             raise forms.ValidationError("O destino precisa começar com http:// ou https://")
         return destino
+
+
+class RotinaAquecimentoForm(forms.ModelForm):
+    dias_semana = forms.MultipleChoiceField(
+        label="Dias da semana",
+        choices=[(0, "Seg"), (1, "Ter"), (2, "Qua"), (3, "Qui"), (4, "Sex"), (5, "Sáb"), (6, "Dom")],
+        widget=forms.CheckboxSelectMultiple,
+        required=False,
+    )
+
+    class Meta:
+        model = RotinaAquecimento
+        fields = [
+            "ativo",
+            "adspower_perfil_id",
+            "dias_semana",
+            "horario_inicio",
+            "sessoes_por_dia",
+            "intervalo_sessoes_min",
+            "scroll_min_segundos",
+            "scroll_max_segundos",
+            "curtidas_minimas",
+            "curtidas_maximas",
+            "watch_min_segundos",
+            "watch_max_segundos",
+            "pausa_min_segundos",
+            "pausa_max_segundos",
+        ]
+        labels = {
+            "ativo": "Rotina ativa",
+            "adspower_perfil_id": "ID do perfil no AdsPower",
+            "horario_inicio": "Primeira sessão",
+            "sessoes_por_dia": "Sessões por dia",
+            "intervalo_sessoes_min": "Intervalo entre sessões (min)",
+            "scroll_min_segundos": "Mínimo (s)",
+            "scroll_max_segundos": "Máximo (s)",
+            "curtidas_minimas": "Mínimo",
+            "curtidas_maximas": "Máximo",
+            "watch_min_segundos": "Mínimo (s)",
+            "watch_max_segundos": "Máximo (s)",
+            "pausa_min_segundos": "Mínimo (s)",
+            "pausa_max_segundos": "Máximo (s)",
+        }
+        widgets = {
+            "ativo": forms.CheckboxInput(attrs={"class": "h-4 w-4 accent-orange-500"}),
+            "adspower_perfil_id": forms.TextInput(attrs={"class": CLASSE, "placeholder": "Ex.: k16x8abc"}),
+            "horario_inicio": forms.TimeInput(attrs={"class": CLASSE, "type": "time"}, format="%H:%M"),
+            "sessoes_por_dia": forms.NumberInput(attrs={"class": CLASSE, "min": 1, "max": 12}),
+            "intervalo_sessoes_min": forms.NumberInput(attrs={"class": CLASSE, "min": 15, "max": 1440}),
+            "scroll_min_segundos": forms.NumberInput(attrs={"class": CLASSE, "min": 5, "max": 600}),
+            "scroll_max_segundos": forms.NumberInput(attrs={"class": CLASSE, "min": 5, "max": 600}),
+            "curtidas_minimas": forms.NumberInput(attrs={"class": CLASSE, "min": 0, "max": 50}),
+            "curtidas_maximas": forms.NumberInput(attrs={"class": CLASSE, "min": 0, "max": 50}),
+            "watch_min_segundos": forms.NumberInput(attrs={"class": CLASSE, "min": 0, "max": 600}),
+            "watch_max_segundos": forms.NumberInput(attrs={"class": CLASSE, "min": 0, "max": 600}),
+            "pausa_min_segundos": forms.NumberInput(attrs={"class": CLASSE, "min": 1, "max": 120}),
+            "pausa_max_segundos": forms.NumberInput(attrs={"class": CLASSE, "min": 1, "max": 120}),
+        }
+
+    def clean_dias_semana(self):
+        return [int(dia) for dia in self.cleaned_data["dias_semana"]]
+
+    def clean(self):
+        dados = super().clean()
+        for menor, maior, nome in (
+            ("scroll_min_segundos", "scroll_max_segundos", "scroll"),
+            ("curtidas_minimas", "curtidas_maximas", "curtidas"),
+            ("watch_min_segundos", "watch_max_segundos", "watch-time"),
+            ("pausa_min_segundos", "pausa_max_segundos", "pausa"),
+        ):
+            if dados.get(menor) is not None and dados.get(maior) is not None and dados[menor] > dados[maior]:
+                self.add_error(maior, f"O máximo de {nome} deve ser maior ou igual ao mínimo.")
+
+        if dados.get("ativo") and not (dados.get("adspower_perfil_id") or "").strip():
+            self.add_error("adspower_perfil_id", "Informe o ID do AdsPower para ativar a rotina.")
+        if dados.get("ativo") and not dados.get("dias_semana"):
+            self.add_error("dias_semana", "Selecione ao menos um dia para ativar a rotina.")
+
+        inicio = dados.get("horario_inicio")
+        sessoes = dados.get("sessoes_por_dia")
+        intervalo = dados.get("intervalo_sessoes_min")
+        if inicio and sessoes and intervalo:
+            minuto_final = inicio.hour * 60 + inicio.minute + (sessoes - 1) * intervalo
+            if minuto_final >= 24 * 60:
+                self.add_error("intervalo_sessoes_min", "As sessões precisam terminar antes da meia-noite.")
+        return dados
 
 
 class SaudeForm(forms.ModelForm):

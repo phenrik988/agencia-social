@@ -46,6 +46,27 @@ A free hosted version is available at [brightbean.xyz/studio](https://brightbean
 | **Security & ops** | Encrypted token & credential storage, Google SSO, Sentry support, and a 14-day org-deletion grace period for non-YouTube data. YouTube connections and copied API data are removed immediately when deletion is requested. 2FA (TOTP) is on the roadmap. |
 | **White-label friendly** | Per-workspace branding (logo, colors) and workspace defaults for hashtags, first comments, and posting templates. |
 
+### Gestão de Aquecimento (fork)
+
+A aba **Gestão de Aquecimento** mantém uma rotina por perfil social, com agenda no fuso do avatar, duração de scroll, quantidade de curtidas, watch-time e pausas. O ID do perfil AdsPower é separado do ID nativo da rede; tokens OAuth, senhas e cookies não entram no JSON.
+
+Depois de salvar as rotinas, baixe o JSON e execute no computador com o AdsPower instalado e as sessões sociais já autenticadas:
+
+```bash
+python manage.py migrate
+python manage.py executar_aquecimento /caminho/aquecimento-perfis.json
+```
+
+O comando executa somente as sessões previstas no minuto atual. Configure o Agendador de Tarefas do Windows ou o cron para chamá-lo a cada minuto. Para uma execução manual imediata, acrescente `--agora`; `--perfil <id>` limita a um perfil. A API local padrão é `http://local.adspower.net:50325` e pode ser trocada por `--adspower-url` ou `ADSPOWER_API_URL`.
+
+O executor usa Playwright sobre a conexão CDP do AdsPower e aceita Instagram, TikTok e YouTube. Ele não faz login nem contorna verificações: ao detectar login, challenge ou checkpoint, interrompe aquele perfil. Não execute o navegador em uma requisição HTTP ou no worker web da VPS.
+
+### Workflow de Produção / Fábrica de Vídeos (fork)
+
+A aba **Workflow de Produção** é um aplicativo full-screen à direita da sidebar, sem container central ou scroll de página. O canvas com nós arrastáveis, conexões Bézier, pan/zoom e overlays recebe CSV/XLSX e configura voz, estilo, avatar e prompts por drawers. Jobs recentes e fila de vídeos abrem como painéis sobrepostos. O worker do Django gera um `job_config.json` privado no S3/R2 e liga uma GPU externa; a GPU renderiza, envia os MP4 por upload presignado, confirma o progresso por webhook HMAC e desliga ao terminar. Após validação do objeto no storage, cada vídeo aparece na Biblioteca de Mídia para download/postagem.
+
+O contrato da API, as variáveis e os scripts `apps/producao/gpu_worker.py` e `apps/producao/gpu_bootstrap.sh` estão documentados em [development_specs/producao-gpu.md](development_specs/producao-gpu.md).
+
 ### A quick look
 
 <table>

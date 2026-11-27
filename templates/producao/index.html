@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block page_title %}Workflow de Produção{% endblock %}
+{% block main_class %}workflow-main flex-1 flex flex-col min-h-0{% endblock %}
+{% block content_wrapper_class %}workflow-content flex-1 min-h-0 flex flex-col{% endblock %}
+
+{% block content %}
+<form method="post" action="{% url 'producao:criar' workspace_id=request.workspace.id %}" enctype="multipart/form-data" data-new-workflow-form class="workflow-page-form" novalidate>
+    {% csrf_token %}
+    {% include "producao/_workflow.html" %}
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/workflow_canvas.js' %}"></script>
+<script>window.WorkflowCanvas.init(document.querySelector('[data-workflow-canvas]'));</script>
+{% endblock %}

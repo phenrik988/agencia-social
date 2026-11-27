@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block page_title %}Gestão de Aquecimento{% endblock %}
+
+{% block content %}
+<div class="max-w-[1320px]">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-6">
+        <div>
+            <h2 class="aq-titulo">Gestão de Aquecimento</h2>
+            <p class="text-sm mt-1 max-w-[760px]" style="color: var(--text-secondary);">
+                Programe o comportamento de cada perfil. O JSON reúne agenda, scroll, curtidas e watch-time para o executor Playwright conectado ao AdsPower.
+            </p>
+        </div>
+        <a href="{% url 'avatares:aquecimento_exportar' %}" class="btn-brand flex items-center justify-center gap-1.5" style="width:auto; white-space:nowrap;">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg>
+            Baixar JSON de todos
+        </a>
+    </div>
+
+    <div class="grid grid-cols-3 gap-3 mb-5">
+        <div class="aq-total"><strong>{{ perfis|length }}</strong><span>Perfis</span></div>
+        <div class="aq-total"><strong>{{ total_configurados }}</strong><span>Configurados</span></div>
+        <div class="aq-total"><strong>{{ total_ativos }}</strong><span>Rotinas ativas</span></div>
+    </div>
+
+    {% if perfis %}
+    <div class="grid gap-5 lg:grid-cols-[320px_1fr] items-start">
+        <aside class="aq-cartao p-3">
+            <div class="aq-rotulo px-2 py-2">Perfis conectados</div>
+            <div class="flex flex-col gap-1">
+                {% for item in perfis %}
+                <a href="{% url 'avatares:aquecimento' %}?perfil={{ item.id }}" class="aq-perfil {% if item.id == perfil.id %}aq-selecionado{% endif %}">
+                    <span class="aq-icone">{% include "partials/_platform_icon.html" with platform=item.platform size="sm" %}</span>
+                    <span class="min-w-0 flex-1">
+                        <strong class="block truncate">{{ item.account_name }}</strong>
+                        <small class="block truncate">{{ item.workspace.name }} · {{ item.get_platform_display }}</small>
+                    </span>
+                    {% if item.rotina %}
+                    <span class="aq-status {% if item.rotina.ativo %}aq-on{% endif %}" title="{% if item.rotina.ativo %}Rotina ativa{% else %}Rotina pausada{% endif %}"></span>
+                    {% endif %}
+                </a>
+                {% endfor %}
+            </div>
+        </aside>
+
+        <form method="post" action="{% url 'avatares:aquecimento_salvar' workspace_id=perfil.workspace.id perfil_id=perfil.id %}" class="aq-cartao">
+            {% csrf_token %}
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between pb-4 mb-5" style="border-bottom:1px solid var(--border);">
+                <div>
+                    <div class="aq-rotulo">{{ perfil.workspace.name }} · {{ perfil.get_platform_display }}</div>
+                    <h3 class="text-lg font-bold mt-1" style="color:var(--text-primary);">{{ perfil.account_name }}</h3>
+                    <p class="text-xs" style="color:var(--text-tertiary);">{% if perfil.account_handle %}@{{ perfil.account_handle|cut:"@" }}{% else %}Perfil sem @ cadastrado{% endif %}</p>
+                </div>
+                <label class="flex items-center gap-2 text-sm font-semibold cursor-pointer" style="color:var(--text-primary);">
+                    {{ form.ativo }} {{ form.ativo.label }}
+                </label>
+            </div>
+            {{ form.ativo.errors }}
+            {% if form.non_field_errors %}<div class="aq-erros">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+            <section class="mb-5">
+                <h4 class="aq-secao">Conexão com o AdsPower</h4>
+                <p class="text-xs mb-3" style="color:var(--text-secondary);">Use o <strong>user_id</strong> do perfil no AdsPower. Não informe senha, cookie ou token.</p>
+                {% include "avatares/_campo_aquecimento.html" with campo=form.adspower_perfil_id %}
+            </section>
+
+            <section class="mb-5">
+                <h4 class="aq-secao">Agenda</h4>
+                <div class="aq-dias mb-4">
+                    {{ form.dias_semana }}
+                </div>
+                {% for erro in form.dias_semana.errors %}<span class="aq-erro">{{ erro }}</span>{% endfor %}
+                <div class="grid gap-3 sm:grid-cols-3">
+                    {% include "avatares/_campo_aquecimento.html" with campo=form.horario_inicio %}
+                    {% include "avatares/_campo_aquecimento.html" with campo=form.sessoes_por_dia %}
+                    {% include "avatares/_campo_aquecimento.html" with campo=form.intervalo_sessoes_min %}
+                </div>
+                <p class="aq-ajuda">O fuso usado no JSON é o do avatar. Dias seguem o padrão 0 = segunda, 6 = domingo.</p>
+            </section>
+
+            <div class="grid gap-4 md:grid-cols-3 mb-5">
+                <section class="aq-comportamento">
+                    <h4 class="aq-secao">Tempo de scroll</h4>
+                    <p class="aq-ajuda mt-0">Duração total da sessão, sorteada entre os limites.</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        {% include "avatares/_campo_aquecimento.html" with campo=form.scroll_min_segundos %}
+                        {% include "avatares/_campo_aquecimento.html" with campo=form.scroll_max_segundos %}
+                    </div>
+                </section>
+                <section class="aq-comportamento">
+                    <h4 class="aq-secao">Curtidas por sessão</h4>
+                    <p class="aq-ajuda mt-0">Quantidade-alvo distribuída durante a navegação.</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        {% include "avatares/_campo_aquecimento.html" with campo=form.curtidas_minimas %}
+                        {% include "avatares/_campo_aquecimento.html" with campo=form.curtidas_maximas %}
+                    </div>
+                </section>
+                <section class="aq-comportamento">
+                    <h4 class="aq-secao">Watch-time</h4>
+                    <p class="aq-ajuda mt-0">Pausa simulando o consumo antes de cada scroll.</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        {% include "avatares/_campo_aquecimento.html" with campo=form.watch_min_segundos %}
+                        {% include "avatares/_campo_aquecimento.html" with campo=form.watch_max_segundos %}
+                    </div>
+                </section>
+            </div>
+
+            <section class="mb-5">
+                <h4 class="aq-secao">Pausa após cada scroll</h4>
+                <div class="grid gap-3 sm:grid-cols-2 max-w-[420px]">
+                    {% include "avatares/_campo_aquecimento.html" with campo=form.pausa_min_segundos %}
+                    {% include "avatares/_campo_aquecimento.html" with campo=form.pausa_max_segundos %}
+                </div>
+            </section>
+
+            <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between sm:items-center pt-4" style="border-top:1px solid var(--border);">
+                <a href="{% url 'avatares:aquecimento_exportar_perfil' workspace_id=perfil.workspace.id perfil_id=perfil.id %}" class="av-btn-sec justify-center" style="height:38px;">Baixar JSON deste perfil</a>
+                <button type="submit" class="btn-brand cursor-pointer" style="width:auto;">Salvar rotina</button>
+            </div>
+        </form>
+    </div>
+    {% else %}
+    <div class="aq-cartao text-center py-12">
+        <h3 class="font-semibold" style="color:var(--text-primary);">Nenhum perfil social conectado</h3>
+        <p class="text-sm mt-2" style="color:var(--text-secondary);">Conecte um perfil a um avatar antes de programar o aquecimento.</p>
+        <a href="{% url 'avatares:hub' %}" class="btn-brand inline-flex mt-4" style="width:auto;">Ir para a Fazenda</a>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    .aq-titulo { font-family:var(--font-display); font-size:1.75rem; font-weight:700; color:var(--text-primary); letter-spacing:-0.015em; }
+    .aq-cartao { background:var(--surface-0); border:1px solid var(--border); border-radius:var(--radius-xl); padding:20px; box-shadow:var(--shadow-xs); }
+    .aq-total { background:var(--surface-0); border:1px solid var(--border); border-radius:var(--radius-lg); padding:12px 16px; display:flex; flex-direction:column; }
+    .aq-total strong { font-size:1.35rem; color:var(--text-primary); } .aq-total span { font-size:.75rem; color:var(--text-secondary); }
+    .aq-rotulo { font-size:.6875rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--text-tertiary); }
+    .aq-perfil { display:flex; align-items:center; gap:10px; padding:10px; border-radius:10px; border:1px solid transparent; }
+    .aq-perfil:hover { background:var(--surface-page); } .aq-perfil.aq-selecionado { background:var(--accent-amber-soft); border-color:#FCD34D; }
+    .aq-perfil strong { font-size:.8125rem; color:var(--text-primary); } .aq-perfil small { font-size:.6875rem; color:var(--text-tertiary); }
+    .aq-icone { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--surface-page); flex-shrink:0; }
+    .aq-status { width:8px; height:8px; border-radius:50%; background:#CBD5E1; } .aq-status.aq-on { background:#10B981; box-shadow:0 0 0 3px rgba(16,185,129,.12); }
+    .aq-secao { font-size:.8125rem; font-weight:700; color:var(--text-primary); margin-bottom:8px; }
+    .aq-campo > label { display:block; font-size:.6875rem; font-weight:600; color:var(--text-secondary); margin-bottom:4px; }
+    .aq-dias ul { display:flex; flex-wrap:wrap; gap:6px; list-style:none; padding:0; }
+    .aq-dias li label { display:flex; align-items:center; gap:5px; padding:6px 9px; border:1px solid var(--border); border-radius:8px; font-size:.75rem; color:var(--text-secondary); cursor:pointer; }
+    .aq-dias li label:has(input:checked) { border-color:#F59E0B; background:var(--accent-amber-soft); color:#92400E; }
+    .aq-comportamento { border:1px solid var(--border); border-radius:var(--radius-lg); padding:14px; background:var(--surface-page); }
+    .aq-ajuda { font-size:.6875rem; line-height:1.45; color:var(--text-tertiary); margin-top:8px; }
+    .aq-erro { display:block; color:#BE123C; font-size:.75rem; margin-top:4px; } .aq-erros { color:#BE123C; font-size:.8125rem; margin-bottom:12px; }
+    .av-btn-sec { display:inline-flex; align-items:center; padding:0 14px; font-size:.875rem; font-weight:600; color:var(--text-secondary); border:1px solid var(--border); border-radius:var(--radius-full); white-space:nowrap; cursor:pointer; }
+    .av-btn-sec:hover { border-color:var(--border-hover); color:var(--text-primary); }
+</style>
+{% endblock %}
