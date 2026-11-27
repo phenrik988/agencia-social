@@ -64,3 +64,7 @@ DATABASES = {
         "PORT": env.int("DB_PORT", default=5432),  # noqa: F405
     },
 }
+
+# fork: os testes do projeto original comparam textos em inglês
+LANGUAGE_CODE = "en-us"
+PTBR_ATIVO = False

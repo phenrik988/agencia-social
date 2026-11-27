@@ -77,6 +77,7 @@ LOCAL_APPS = [
     "apps.oauth_server",
     "apps.analytics",
     "apps.avatares",  # fork: tela inicial de avatares (contêineres)
+    "apps.ptbr",  # fork: tradução da interface para PT-BR
     "theme",
 ]
 
@@ -98,6 +99,8 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "csp.middleware.CSPMiddleware",
     "apps.api.usage.CountUncountedApiCallsMiddleware",
+    # fork: traduz o HTML pronto para PT-BR (fica por último para ver a resposta final)
+    "apps.ptbr.middleware.TraducaoMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -194,7 +197,10 @@ PASSWORD_HASHERS = [
 ]
 
 # Internationalization
-LANGUAGE_CODE = "en-us"
+# fork: interface em português do Brasil (datas, login e textos via apps.ptbr)
+LANGUAGE_CODE = "pt-br"
+FORMAT_MODULE_PATH = ["apps.ptbr.formatos"]
+PTBR_ATIVO = env.bool("PTBR_ATIVO", default=True)
 TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
