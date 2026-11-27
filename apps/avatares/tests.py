@@ -92,8 +92,56 @@ def test_criar_avatar(client, org_owner, organization):
 @pytest.mark.django_db
 def test_membro_comum_nao_cria_avatar(client, organization):
     membro = User.objects.create_user(email="membro@example.com", password="x", tos_accepted_at=timezone.now())
+    # O cadastro cria uma organização própria (dono) para o usuário; aqui ele
+    # precisa ser só membro comum da organização da agência.
+    OrgMembership.objects.filter(user=membro).delete()
     OrgMembership.objects.create(user=membro, organization=organization, org_role=OrgMembership.OrgRole.MEMBER)
     client.force_login(membro)
     resp = client.post(reverse("avatares:criar"), {"name": "Nao pode"})
     assert resp.status_code == 403
     assert not Workspace.objects.filter(name="Nao pode").exists()
+
+
+@pytest.mark.django_db
+def test_perfil_de_exemplo_nao_chama_api_na_checagem(monkeypatch, org_owner, organization):
+    import providers
+    from apps.social_accounts import tasks as social_tasks
+
+    chamadas = []
+    monkeypatch.setattr(providers, "get_provider", lambda *a, **k: chamadas.append(a))
+    ws = _avatar(organization, org_owner, "Exemplo")
+    demo = SocialAccount.objects.create(
+        workspace=ws, platform="tiktok", account_platform_id="demo-tiktok-x", account_name="x"
+    )
+    social_tasks._check_social_account_health(str(demo.id))
+    demo.refresh_from_db()
+    assert chamadas == []
+    assert demo.connection_status == SocialAccount.ConnectionStatus.CONNECTED
+
+
+@pytest.mark.django_db
+def test_perfil_de_exemplo_nao_coleta_metricas(org_owner, organization):
+    from apps.analytics import tasks as analytics_tasks
+
+    ws = _avatar(organization, org_owner, "Exemplo")
+    demo = SocialAccount.objects.create(
+        workspace=ws, platform="instagram", account_platform_id="demo-ig-x", account_name="x"
+    )
+    hoje = timezone.now()
+    assert analytics_tasks._sync_one_account(demo, hoje.date(), hoje, cache={}) == (0, 0, 0)
+    with pytest.raises(RuntimeError):
+        analytics_tasks._analytics_provider_and_token(demo)
+
+
+@pytest.mark.django_db
+def test_comando_demo_cria_e_apaga(org_owner, organization):
+    from django.core.management import call_command
+
+    from apps.analytics.models import AccountInsightsSnapshot
+
+    call_command("demo_avatares")
+    assert Workspace.objects.filter(name__endswith="(exemplo)").count() == 3
+    assert AccountInsightsSnapshot.objects.exists()
+    call_command("demo_avatares", "--apagar")
+    assert not Workspace.objects.filter(name__endswith="(exemplo)").exists()
+    assert not SocialAccount.objects.filter(account_platform_id__startswith="demo-").exists()
