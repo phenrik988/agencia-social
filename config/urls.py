@@ -23,6 +23,7 @@ urlpatterns = [
     # /organizations/api-keys/ so the page sits alongside General,
     # Workspaces, Team Members in the settings sidebar.
     path("organizations/api-keys/", include("apps.api_keys.urls")),
+    path("avatares/", include("apps.avatares.urls")),  # fork: tela inicial de avatares
     path("workspaces/", include("apps.workspaces.urls")),
     path("members/", include("apps.members.urls")),
     path("settings/", include("apps.settings_manager.urls")),

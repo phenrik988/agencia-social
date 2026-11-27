@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% load avatares_tags %}
+
+{% block page_title %}Avatares{% endblock %}
+
+{% block content %}
+<div class="max-w-[1280px]" x-data="{ novoAberto: {% if not cards %}true{% else %}false{% endif %} }">
+
+    <!-- Cabeçalho -->
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-6">
+        <div>
+            <h2 style="font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; color: var(--text-primary); letter-spacing: -0.015em;">Avatares</h2>
+            <p class="text-sm mt-1" style="color: var(--text-secondary);">Cada contêiner é um avatar, com os perfis dele em cada rede e os números do dia a dia.</p>
+        </div>
+        {% if pode_criar %}
+        <button type="button" @click="novoAberto = !novoAberto" class="btn-brand flex items-center gap-1.5 cursor-pointer" style="width: auto; white-space: nowrap;">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            Novo avatar
+        </button>
+        {% endif %}
+    </div>
+
+    <!-- Totais -->
+    {% if cards %}
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+        <div class="av-total"><span class="av-total-num">{{ totais.avatares }}</span><span class="av-total-lbl">Avatares</span></div>
+        <div class="av-total"><span class="av-total-num">{{ totais.perfis }}</span><span class="av-total-lbl">Perfis</span></div>
+        <div class="av-total"><span class="av-total-num">{{ totais.seguidores|compacto }}</span><span class="av-total-lbl">Seguidores somados</span></div>
+        <div class="av-total"><span class="av-total-num">{{ totais.agendados }}</span><span class="av-total-lbl">Posts agendados</span></div>
+        <div class="av-total"><span class="av-total-num">{{ totais.aprovacao }}</span><span class="av-total-lbl">Em aprovação</span></div>
+    </div>
+    {% endif %}
+
+    <!-- Formulário: novo avatar -->
+    {% if pode_criar %}
+    <div x-show="novoAberto" x-cloak class="mb-6 rounded-xl border p-5" style="background: var(--surface-0); border-color: var(--border); box-shadow: var(--shadow-xs);">
+        <h3 class="text-sm font-semibold mb-3" style="color: var(--text-primary);">Novo avatar</h3>
+        <form method="post" action="{% url 'avatares:criar' %}" class="grid gap-3 md:grid-cols-[1fr_2fr_auto] md:items-end">
+            {% csrf_token %}
+            <label class="block">
+                <span class="block text-xs font-semibold mb-1" style="color: var(--text-secondary);">Nome do avatar</span>
+                <input type="text" name="name" maxlength="100" required placeholder="Ex.: Ana Fitness" class="form-input-styled">
+            </label>
+            <label class="block">
+                <span class="block text-xs font-semibold mb-1" style="color: var(--text-secondary);">Descrição (nicho, persona)</span>
+                <input type="text" name="description" maxlength="500" placeholder="Ex.: achadinhos de casa, tom divertido, público 25–40" class="form-input-styled">
+            </label>
+            <button type="submit" class="btn-brand cursor-pointer" style="width: auto; white-space: nowrap;">Criar avatar</button>
+        </form>
+    </div>
+    {% endif %}
+
+    <!-- Contêineres -->
+    {% if cards %}
+    <div class="grid gap-4" style="grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));">
+        {% for c in cards %}
+        {% with av=c.avatar %}
+        <article class="av-card">
+            <div class="av-faixa" style="background: {{ av.primary_color|default:'var(--primary)' }};"></div>
+
+            <!-- Identidade -->
+            <header class="flex items-start gap-3 px-5 pt-4">
+                {% if av.icon %}
+                <img src="{{ av.icon.url }}" alt="" class="av-foto object-cover">
+                {% else %}
+                <div class="av-foto flex items-center justify-center text-white font-bold text-lg" style="background: {{ av.primary_color|default:'var(--primary)' }};">{{ av.name|make_list|first|upper }}</div>
+                {% endif %}
+                <div class="min-w-0 flex-1">
+                    <h3 class="font-bold text-[1.0625rem] truncate" style="color: var(--text-primary);">{{ av.name }}</h3>
+                    <p class="text-[0.8125rem] leading-snug" style="color: var(--text-secondary);">
+                        {% if av.description %}{{ av.description|truncatechars:90 }}{% else %}<span style="color: var(--text-ghost);">Sem descrição</span>{% endif %}
+                    </p>
+                </div>
+                <a href="{% url 'workspaces:settings' workspace_id=av.id %}" class="av-icone-btn" title="Configurações do avatar">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06A1.65 1.65 0 0019.32 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                </a>
+            </header>
+
+            <!-- Números -->
+            <div class="grid grid-cols-4 gap-2 px-5 pt-4">
+                <div class="av-num"><span>{{ c.seguidores|compacto }}</span><small>Seguidores</small></div>
+                <div class="av-num"><span>{{ c.agendados }}</span><small>Agendados</small></div>
+                <div class="av-num {% if c.aprovacao %}av-num-alerta{% endif %}"><span>{{ c.aprovacao }}</span><small>Aprovação</small></div>
+                <div class="av-num"><span>{{ c.publicados_30d }}</span><small>Publicados 30d</small></div>
+            </div>
+
+            <!-- Perfis -->
+            <div class="px-5 pt-4 pb-2 flex-1">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[0.6875rem] font-semibold uppercase tracking-wider" style="color: var(--text-tertiary);">Perfis ({{ c.perfis|length }})</span>
+                    {% if c.com_problema %}<span class="av-pill av-pill-erro">{{ c.com_problema }} com problema</span>{% endif %}
+                </div>
+                {% if c.perfis %}
+                <ul class="flex flex-col gap-1.5">
+                    {% for p in c.perfis %}
+                    <li class="av-perfil">
+                        <div class="relative flex-shrink-0">
+                            {% if p.avatar_url %}
+                            <img src="{{ p.avatar_url }}" alt="" class="w-8 h-8 rounded-full object-cover" referrerpolicy="no-referrer">
+                            {% else %}
+                            <div class="w-8 h-8 rounded-full flex items-center justify-center" style="background: var(--surface-page);">{% include "partials/_platform_icon.html" with platform=p.platform size="sm" %}</div>
+                            {% endif %}
+                            {% if p.avatar_url %}<span class="av-rede">{% include "partials/_platform_icon.html" with platform=p.platform size="sm" %}</span>{% endif %}
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-[0.8125rem] font-semibold truncate" style="color: var(--text-primary);">{{ p.account_name|default:p.account_handle }}</div>
+                            <div class="text-[0.75rem] truncate" style="color: var(--text-tertiary);">{{ p.get_platform_display }}{% if p.account_handle %} · @{{ p.account_handle|cut:"@" }}{% endif %}</div>
+                        </div>
+                        <div class="text-right flex-shrink-0">
+                            <div class="text-[0.8125rem] font-semibold" style="color: var(--text-primary);">{{ p.follower_count|compacto }}</div>
+                            {% if p.connection_status == "connected" %}
+                            <span class="av-pill av-pill-ok">Conectado</span>
+                            {% elif p.connection_status == "token_expiring" %}
+                            <span class="av-pill av-pill-aviso">Expirando</span>
+                            {% else %}
+                            <span class="av-pill av-pill-erro">Reconectar</span>
+                            {% endif %}
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="av-vazio">Nenhum perfil conectado ainda.</div>
+                {% endif %}
+                <a href="{% url 'social_accounts:connect' workspace_id=av.id %}" class="av-conectar">
+                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                    Conectar perfil
+                </a>
+            </div>
+
+            <!-- Ações -->
+            <footer class="flex gap-2 px-5 py-4 mt-auto border-t" style="border-color: var(--border);">
+                <a href="{% url 'calendar:calendar' workspace_id=av.id %}" class="btn-brand flex-1 text-center text-sm py-2">Abrir avatar</a>
+                <a href="{% url 'analytics:index' workspace_id=av.id %}" class="av-btn-sec">Métricas</a>
+                {% if c.falhas %}<a href="{% url 'calendar:calendar' workspace_id=av.id %}" class="av-btn-sec av-btn-erro" title="Posts que falharam ao publicar">{{ c.falhas }} falha{{ c.falhas|pluralize }}</a>{% endif %}
+            </footer>
+        </article>
+        {% endwith %}
+        {% endfor %}
+    </div>
+    {% elif not pode_criar %}
+    <div class="av-vazio" style="padding: 48px 24px;">Você ainda não faz parte de nenhum avatar. Peça para um administrador te adicionar.</div>
+    {% endif %}
+</div>
+
+<style>
+    .av-total { display:flex; flex-direction:column; gap:2px; padding:14px 16px; background:var(--surface-0); border:1px solid var(--border); border-radius:var(--radius-xl); }
+    .av-total-num { font-family:var(--font-display); font-size:1.5rem; font-weight:700; color:var(--text-primary); line-height:1.1; }
+    .av-total-lbl { font-size:0.75rem; color:var(--text-tertiary); }
+    .av-card { display:flex; flex-direction:column; background:var(--surface-0); border:1px solid var(--border); border-radius:var(--radius-xl); overflow:hidden; box-shadow:var(--shadow-xs); transition:box-shadow var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out); }
+    .av-card:hover { box-shadow:var(--shadow-md); transform:translateY(-1px); }
+    .av-faixa { height:6px; }
+    .av-foto { width:48px; height:48px; border-radius:14px; flex-shrink:0; }
+    .av-icone-btn { width:30px; height:30px; display:flex; align-items:center; justify-content:center; border-radius:8px; color:var(--text-tertiary); flex-shrink:0; }
+    .av-icone-btn:hover { background:var(--surface-page); color:var(--text-primary); }
+    .av-num { display:flex; flex-direction:column; align-items:center; padding:8px 4px; border-radius:10px; background:var(--surface-page); }
+    .av-num span { font-weight:700; font-size:1rem; color:var(--text-primary); }
+    .av-num small { font-size:0.6875rem; color:var(--text-tertiary); text-align:center; line-height:1.2; }
+    .av-num-alerta { background:var(--accent-amber-soft); }
+    .av-num-alerta span { color:#B45309; }
+    .av-perfil { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; border:1px solid var(--border); }
+    .av-rede { position:absolute; right:-4px; bottom:-4px; background:#fff; border-radius:9999px; padding:1px; display:flex; }
+    .av-pill { display:inline-block; font-size:0.6875rem; font-weight:600; padding:1px 7px; border-radius:9999px; }
+    .av-pill-ok { background:var(--accent-emerald-soft); color:#047857; }
+    .av-pill-aviso { background:var(--accent-amber-soft); color:#B45309; }
+    .av-pill-erro { background:var(--accent-rose-soft); color:#BE123C; }
+    .av-vazio { text-align:center; font-size:0.8125rem; color:var(--text-tertiary); padding:14px; border:1px dashed var(--border-hover); border-radius:10px; }
+    .av-conectar { display:flex; align-items:center; justify-content:center; gap:6px; margin-top:8px; padding:7px; font-size:0.8125rem; font-weight:600; color:var(--primary); border-radius:10px; }
+    .av-conectar:hover { background:var(--primary-soft); }
+    .av-btn-sec { display:flex; align-items:center; padding:0 14px; font-size:0.875rem; font-weight:600; color:var(--text-secondary); border:1px solid var(--border); border-radius:var(--radius-full); white-space:nowrap; }
+    .av-btn-sec:hover { border-color:var(--border-hover); color:var(--text-primary); }
+    .av-btn-erro { color:#BE123C; border-color:#FECDD3; }
+</style>
+{% endblock %}

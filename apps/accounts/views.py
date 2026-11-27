@@ -15,6 +15,12 @@ def health_check(request):
 @login_required
 def dashboard(request):
     """Main dashboard - redirects to last used workspace or shows org overview."""
+    # Fork: a primeira tela é sempre a de Avatares (um contêiner por workspace).
+    return redirect("avatares:hub")
+
+
+def _dashboard_original(request):
+    """Comportamento original do BrightBean (abrir o último workspace usado)."""
     from apps.members.models import WorkspaceMembership
 
     user = request.user
