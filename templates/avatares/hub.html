@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load avatares_tags %}
 
-{% block page_title %}Avatares{% endblock %}
+{% block page_title %}Fazenda de avatares{% endblock %}
 
 {% block content %}
 <div class="max-w-[1280px]" x-data="{ novoAberto: {% if not cards %}true{% else %}false{% endif %} }">
@@ -9,7 +9,7 @@
     <!-- Cabeçalho -->
     <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-6">
         <div>
-            <h2 style="font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; color: var(--text-primary); letter-spacing: -0.015em;">Avatares</h2>
+            <h2 style="font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; color: var(--text-primary); letter-spacing: -0.015em;">Fazenda de avatares</h2>
             <p class="text-sm mt-1" style="color: var(--text-secondary);">Cada contêiner é um avatar, com os perfis dele em cada rede e os números do dia a dia.</p>
         </div>
         {% if pode_criar %}

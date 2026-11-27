@@ -295,6 +295,36 @@
                x-init="$el.classList.remove('sidebar-initial'); document.documentElement.classList.remove('sidebar-is-collapsed'); $nextTick(() => $el.classList.add('transition-all', 'duration-200'))"
                @click="if (window.innerWidth < 1024 && $event.target.closest('a')) { mobileMenuOpen = false }">
 
+            <!-- fork: Fazenda de avatares — nível principal, acima do avatar selecionado -->
+            <div class="fazenda-wrap" :class="sidebarCollapsed && 'fazenda-recolhida'">
+                <a href="{% url 'avatares:hub' %}" class="fazenda-btn{% if request.resolver_match.app_name == 'avatares' %} ativo{% endif %}" title="Fazenda de avatares">
+                    <span class="fazenda-icone">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                    </span>
+                    <span class="fazenda-texto" x-show="!sidebarCollapsed" x-cloak>
+                        <strong>Fazenda de avatares</strong>
+                        <small>{{ sidebar_workspaces|length }} avatar{{ sidebar_workspaces|length|pluralize:"es" }} · visão geral</small>
+                    </span>
+                    <svg class="fazenda-seta" x-show="!sidebarCollapsed" x-cloak width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+                </a>
+            </div>
+            <div class="fazenda-rotulo" x-show="!sidebarCollapsed" x-cloak>Avatar selecionado</div>
+            <style>
+                .fazenda-wrap { padding: 12px 12px 6px; }
+                .fazenda-wrap.fazenda-recolhida { padding: 10px 8px 6px; }
+                .fazenda-btn { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 14px; text-decoration: none;
+                    background: linear-gradient(135deg, var(--primary) 0%, var(--brand-600) 100%); color: #fff; box-shadow: var(--shadow-primary);
+                    transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out); }
+                .fazenda-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(249,115,22,0.35); }
+                .fazenda-recolhida .fazenda-btn { justify-content: center; padding: 10px 0; }
+                .fazenda-icone { width: 30px; height: 30px; border-radius: 10px; background: rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+                .fazenda-btn.ativo .fazenda-icone { background: #fff; color: var(--primary); }
+                .fazenda-texto { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.2; }
+                .fazenda-texto strong { font-size: 0.8125rem; font-weight: 700; white-space: nowrap; }
+                .fazenda-texto small { font-size: 0.6875rem; opacity: 0.85; }
+                .fazenda-seta { opacity: 0.8; flex-shrink: 0; margin-left: -4px; }
+                .fazenda-rotulo { padding: 10px 16px 2px; font-size: 0.625rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-ghost); }
+            </style>
             <!-- Workspace switcher (top of sidebar) -->
             <div class="relative border-b border-stone-100" x-data="{ wsOpen: false }">
                 <button @click="wsOpen = !wsOpen"
@@ -640,10 +670,6 @@
             <!-- Navigation -->
             <nav class="sidebar-nav flex-1 overflow-y-auto py-2 px-3" :class="sidebarCollapsed ? 'px-2' : 'px-3'">
                 {% block sidebar_nav %}
-                <a href="{% url 'avatares:hub' %}" class="mb-1 sidebar-nav-item {% if request.resolver_match.app_name == 'avatares' %}active{% endif %}">
-                    <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-                    <span class="sidebar-nav-label">Avatares</span>
-                </a>
                 {% if request.workspace %}
                 <a href="{% url 'calendar:calendar' workspace_id=request.workspace.id %}" class="mb-1 sidebar-nav-item {% if request.resolver_match.url_name == 'calendar' %}active{% endif %}">
                     <svg class="flex-shrink-0" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
