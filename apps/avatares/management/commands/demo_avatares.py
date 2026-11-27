@@ -20,6 +20,8 @@ from apps.members.models import OrgMembership, WorkspaceMembership
 from apps.social_accounts.models import SocialAccount
 from apps.workspaces.models import Workspace
 
+from ...models import LinkRoteado, SaudeAvatar, TrocaDestino
+
 SUFIXO = " (exemplo)"
 DIAS_HISTORICO = 90
 
@@ -33,6 +35,12 @@ AVATARES = [
             ("tiktok", "ana.fit", 132500, "connected"),
             ("youtube", "AnaFitnessBR", 9100, "token_expiring"),
         ],
+        "saude": {"dias": 64, "conta": "ativa", "proxy": "ok", "ms": 180},
+        "links": [
+            ("Kit elásticos de treino", "https://shopee.com.br/exemplo-kit-elasticos-i.000.111", True, "", 1284),
+            ("Garrafa térmica 1L", "https://www.amazon.com.br/dp/EXEMPLO0001", False, "7700000000000101", 312),
+        ],
+        "post_com_link": "Meu kit de elásticos está no link da bio 👉 https://shopee.com.br/exemplo-kit-elasticos-i.000.111",
         "legendas": [
             "Treino de 15 minutos sem equipamento 🔥",
             "3 erros que travam o seu agachamento",
@@ -50,6 +58,13 @@ AVATARES = [
             ("tiktok", "casa.achadinhos", 1260000, "connected"),
             ("instagram", "casaachadinhos", 23400, "error"),
         ],
+        "saude": {"dias": 12, "conta": "checkpoint", "proxy": "instavel", "ms": 2140},
+        "links": [
+            ("Mop giratório", "https://shopee.com.br/exemplo-mop-giratorio-i.000.222", True, "7700000000000202", 3420),
+            ("Potes herméticos (kit 10)", "https://www.mercadolivre.com.br/exemplo-potes-hermeticos", False, "", 640),
+        ],
+        "troca": ("Mop giratório", "https://shopee.com.br/exemplo-mop-antigo-i.000.200"),
+        "post_com_link": "Achei o mop mais barato aqui: shope.ee/exemplo123 corre que acaba!",
         "legendas": [
             "Achadinho de cozinha que custa menos de R$ 30",
             "5 organizadores que mudaram a minha geladeira",
@@ -67,6 +82,11 @@ AVATARES = [
             ("youtube", "TechDoLeo", 58300, "connected"),
             ("tiktok", "techdoleo", 87600, "connected"),
         ],
+        "saude": {"dias": 3, "conta": "ativa", "proxy": "sem_conexao", "ms": None},
+        "links": [
+            ("Fone bluetooth custo-benefício", "https://www.amazon.com.br/dp/EXEMPLO0002", True, "", 45),
+        ],
+        "post_com_link": "Review completo + link do fone: https://www.amazon.com.br/dp/EXEMPLO0002",
         "legendas": [
             "Fone bluetooth de R$ 89 vs AirPods",
             "Carregador portátil que eu uso todo dia",
@@ -148,8 +168,44 @@ class Command(BaseCommand):
                 )
                 self._metricas_conta(conta, seguidores, agora.date(), rnd)
                 self._posts(ws, user, conta, seguidores, spec["legendas"], agora, rnd)
+            self._saude_e_links(ws, user, spec, agora, rnd)
 
         self.stdout.write(self.style.SUCCESS(f"{len(AVATARES)} avatares de exemplo criados."))
+
+    def _saude_e_links(self, ws, user, spec, agora, rnd):
+        sd = spec["saude"]
+        SaudeAvatar.objects.create(
+            workspace=ws,
+            inicio_aquecimento=timezone.localdate() - timedelta(days=sd["dias"]),
+            saude_conta=sd["conta"],
+            proxy_status=sd["proxy"],
+            proxy_latencia_ms=sd["ms"],
+            proxy_verificado_em=agora - timedelta(minutes=rnd.randint(5, 50)),
+            observacoes="Dados de exemplo.",
+        )
+        criados = {}
+        for titulo, destino, bio, catalogo, cliques in spec["links"]:
+            criados[titulo] = LinkRoteado.objects.create(
+                workspace=ws,
+                titulo=titulo,
+                destino=destino,
+                na_bio=bio,
+                produto_catalogo_id=catalogo,
+                cliques=cliques,
+                ultimo_clique_em=agora - timedelta(minutes=rnd.randint(3, 600)),
+            )
+        if spec.get("troca"):
+            titulo, antigo = spec["troca"]
+            lk = criados[titulo]
+            TrocaDestino.objects.create(link=lk, destino_antigo=antigo, destino_novo=lk.destino, trocado_por=user)
+        # Um post agendado com link (mostra a trava funcionando nos avatares em aquecimento)
+        conta = ws.social_accounts.order_by("platform").first()
+        if conta and spec.get("post_com_link"):
+            quando = (agora + timedelta(days=3)).replace(hour=19, minute=0, second=0, microsecond=0)
+            post = Post.objects.create(workspace=ws, author=user, caption=spec["post_com_link"], scheduled_at=quando)
+            PlatformPost.objects.create(
+                post=post, social_account=conta, status=PlatformPost.Status.SCHEDULED, scheduled_at=quando
+            )
 
     def _metricas_conta(self, conta, seguidores, hoje, rnd):
         plat = conta.platform

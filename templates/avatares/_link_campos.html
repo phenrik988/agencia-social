@@ -1,0 +1,17 @@
+<div class="grid gap-3 md:grid-cols-2">
+    <label class="block"><span class="lk-campo-lbl">{{ form.titulo.label }}</span>{{ form.titulo }}</label>
+    <label class="block"><span class="lk-campo-lbl">{{ form.destino.label }}</span>{{ form.destino }}</label>
+    <label class="block">
+        <span class="lk-campo-lbl">{{ form.codigo.label }}</span>
+        <div class="flex items-center gap-1"><span class="text-[0.8125rem]" style="color: var(--text-tertiary);">/l/</span>{{ form.codigo }}</div>
+    </label>
+    <label class="block"><span class="lk-campo-lbl">{{ form.marketplace.label }}</span>{{ form.marketplace }}<span class="lk-ajuda">{{ form.marketplace.help_text }}</span></label>
+    <label class="block md:col-span-2">
+        <span class="lk-campo-lbl">{{ form.produto_catalogo_id.label }}</span>{{ form.produto_catalogo_id }}
+        <span class="lk-ajuda">O ID que aparece no Gerenciador de Comércio da Meta (Catálogo › Itens). Serve para saber qual produto do catálogo corresponde a este link.</span>
+    </label>
+    <div class="flex items-center gap-5 md:col-span-2 text-[0.8125rem]" style="color: var(--text-primary);">
+        <label class="flex items-center gap-2 cursor-pointer">{{ form.na_bio }} {{ form.na_bio.label }}</label>
+        <label class="flex items-center gap-2 cursor-pointer">{{ form.ativo }} {{ form.ativo.label }}</label>
+    </div>
+</div>

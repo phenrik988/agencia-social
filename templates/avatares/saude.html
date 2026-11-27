@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block page_title %}Saúde e aquecimento{% endblock %}
+
+{% block content %}
+<div class="max-w-[1100px]">
+    <div class="mb-5">
+        <h2 style="font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; color: var(--text-primary); letter-spacing: -0.015em;">Saúde e aquecimento</h2>
+        <p class="text-sm mt-1 max-w-[700px]" style="color: var(--text-secondary);">
+            O estágio de aquecimento e a saúde da conta decidem se este avatar já pode publicar posts com link. As cores aparecem no card do avatar na Fazenda.
+        </p>
+    </div>
+
+    <!-- Resumo -->
+    <div class="grid gap-3 md:grid-cols-3 mb-5">
+        <div class="sd-cartao">
+            <div class="sd-rotulo">Estágio de aquecimento</div>
+            <div class="flex items-center gap-2 mt-1">
+                <span class="sd-estagio sd-estagio-{{ saude.estagio }}">{{ saude.estagio_label }}</span>
+                <span class="text-[0.8125rem]" style="color: var(--text-secondary);">dia {{ saude.dias_aquecimento }} de {{ dias_maduro }}</span>
+            </div>
+            <div class="sd-barra mt-3"><span style="width: {{ saude.progresso_pct }}%;"></span></div>
+            <div class="flex justify-between text-[0.6875rem] mt-1" style="color: var(--text-tertiary);">
+                <span>Novo</span><span>Aquecendo (dia {{ dias_aquecendo }})</span><span>Maduro (dia {{ dias_maduro }})</span>
+            </div>
+            {% if saude.estagio_manual %}<div class="text-[0.6875rem] mt-2" style="color: var(--text-tertiary);">Estágio definido à mão.</div>{% endif %}
+        </div>
+        <div class="sd-cartao">
+            <div class="sd-rotulo">Saúde da conta</div>
+            <div class="flex items-center gap-2 mt-1.5"><span class="sd-luz sd-{{ saude.cor_saude }}"></span><strong style="color: var(--text-primary);">{{ saude.get_saude_conta_display }}</strong></div>
+            <div class="sd-rotulo mt-3">Proxy</div>
+            <div class="flex items-center gap-2 mt-1.5">
+                <span class="sd-luz sd-{{ saude.cor_proxy }}"></span><strong style="color: var(--text-primary);">{{ saude.get_proxy_status_display }}</strong>
+                {% if saude.proxy_latencia_ms %}<span class="text-[0.75rem]" style="color: var(--text-tertiary);">{{ saude.proxy_latencia_ms }} ms</span>{% endif %}
+            </div>
+            {% if saude.proxy_verificado_em %}<div class="text-[0.6875rem] mt-1" style="color: var(--text-tertiary);">Verificado em {{ saude.proxy_verificado_em|date:"d/m H:i" }}</div>{% endif %}
+        </div>
+        <div class="sd-cartao {% if saude.links_liberados %}sd-liberado{% else %}sd-travado{% endif %}">
+            <div class="sd-rotulo">Posts com link</div>
+            {% if saude.links_liberados %}
+            <div class="flex items-center gap-2 mt-1.5 font-bold" style="color: #047857;">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 017.8-1.3"/></svg>
+                Liberados
+            </div>
+            <p class="text-[0.75rem] mt-2" style="color: var(--text-secondary);">Avatar maduro e com a conta ativa.</p>
+            {% else %}
+            <div class="flex items-center gap-2 mt-1.5 font-bold" style="color: #B45309;">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+                Travados
+            </div>
+            <p class="text-[0.75rem] mt-2" style="color: var(--text-secondary);">Motivo: {{ saude.motivo_trava_links }}.{% if saude.estagio != "maduro" and not saude.estagio_manual %} Libera em {{ saude.maduro_em|date:"d/m/Y" }}, se a conta estiver ativa.{% endif %}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if travados %}
+    <div class="sd-cartao mb-5" style="border-color: #FCD34D;">
+        <div class="text-sm font-semibold mb-1" style="color: #92400E;">{{ travados|length }} post{{ travados|length|pluralize }} com link que não vai{{ travados|length|pluralize:"ão" }} sair enquanto a trava estiver ativa</div>
+        <p class="text-[0.75rem] mb-3" style="color: var(--text-secondary);">Se chegar a hora de publicar, o post é marcado como falha com o aviso da trava. Tire o link da legenda (ou do primeiro comentário) ou espere o avatar amadurecer.</p>
+        <ul class="flex flex-col gap-1.5">
+            {% for pp in travados %}
+            <li class="flex items-center gap-2 text-[0.8125rem]">
+                {% include "partials/_platform_icon.html" with platform=pp.social_account.platform size="sm" %}
+                <span class="truncate flex-1" style="color: var(--text-primary);">{{ pp.effective_caption|truncatechars:90 }}</span>
+                <span class="flex-shrink-0 text-[0.75rem]" style="color: var(--text-tertiary);">{{ pp.get_status_display }}{% if pp.scheduled_at %} · {{ pp.scheduled_at|date:"d/m H:i" }}{% endif %}</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <div class="grid gap-5 md:grid-cols-[1.4fr_1fr]">
+        <!-- Formulário -->
+        <form method="post" action="{% url 'avatares:saude_salvar' workspace_id=request.workspace.id %}" class="sd-cartao">
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="text-[0.8125rem] mb-3" style="color:#BE123C;">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+            <h3 class="text-sm font-semibold mb-3" style="color: var(--text-primary);">Ajustar</h3>
+            <div class="grid gap-3 md:grid-cols-2">
+                {% for campo in form %}
+                <label class="block {% if campo.name == 'observacoes' %}md:col-span-2{% endif %}">
+                    <span class="block text-xs font-semibold mb-1" style="color: var(--text-secondary);">{{ campo.label }}</span>
+                    {{ campo }}
+                    {% if campo.errors %}<span class="block text-[0.75rem] mt-1" style="color:#BE123C;">{{ campo.errors|join:" " }}</span>{% endif %}
+                </label>
+                {% endfor %}
+            </div>
+            <div class="flex justify-end gap-2 mt-4">
+                <button type="submit" class="btn-brand cursor-pointer" style="width:auto;">Salvar</button>
+            </div>
+        </form>
+
+        <!-- Como funciona -->
+        <div class="sd-cartao text-[0.8125rem] leading-relaxed" style="color: var(--text-secondary);">
+            <h3 class="text-sm font-semibold mb-2" style="color: var(--text-primary);">Como funciona</h3>
+            <ul class="flex flex-col gap-2 list-disc pl-4">
+                <li><strong>Novo</strong> (dias 0–{{ dias_aquecendo|add:"-1" }}) e <strong>Aquecendo</strong> (dias {{ dias_aquecendo }}–{{ dias_maduro|add:"-1" }}): só conteúdo, sem link.</li>
+                <li><strong>Maduro</strong> (a partir do dia {{ dias_maduro }}): links liberados, se a conta estiver <strong>Ativa</strong>.</li>
+                <li>Conta em <strong>Checkpoint</strong> ou <strong>Banida</strong> trava os links na hora, mesmo madura.</li>
+                <li>A trava vale para link na legenda e no primeiro comentário, em todas as redes do avatar.</li>
+                <li><strong>Proxy</strong>: marque o status à mão ou preencha endereço e porta e use “Testar agora”. O teste só abre uma conexão com o proxy (até 4 s; acima de 1,5 s conta como instável).</li>
+            </ul>
+            <form method="post" action="{% url 'avatares:proxy_testar' workspace_id=request.workspace.id %}" class="mt-4">
+                {% csrf_token %}
+                <button type="submit" class="av-btn-sec" style="height:34px;" {% if not saude.proxy_host or not saude.proxy_porta %}disabled title="Salve endereço e porta primeiro"{% endif %}>Testar proxy agora</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .sd-cartao { background:var(--surface-0); border:1px solid var(--border); border-radius:var(--radius-xl); padding:16px 18px; box-shadow:var(--shadow-xs); }
+    .sd-rotulo { font-size:0.6875rem; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-tertiary); }
+    .sd-estagio { font-size:0.8125rem; font-weight:700; padding:2px 10px; border-radius:9999px; }
+    .sd-estagio-novo { background:#E0E7FF; color:#4338CA; }
+    .sd-estagio-aquecendo { background:var(--accent-amber-soft); color:#B45309; }
+    .sd-estagio-maduro { background:var(--accent-emerald-soft); color:#047857; }
+    .sd-barra { height:8px; border-radius:9999px; background:var(--surface-page); overflow:hidden; }
+    .sd-barra span { display:block; height:100%; border-radius:9999px; background:linear-gradient(90deg,#F59E0B,#10B981); }
+    .sd-luz { width:12px; height:12px; border-radius:9999px; flex-shrink:0; box-shadow:0 0 0 3px rgba(0,0,0,0.04); }
+    .sd-verde { background:#10B981; } .sd-amarelo { background:#F59E0B; } .sd-vermelho { background:#EF4444; } .sd-cinza { background:#CBD5E1; }
+    .sd-liberado { background:linear-gradient(180deg, var(--accent-emerald-soft), var(--surface-0) 70%); }
+    .sd-travado { background:linear-gradient(180deg, var(--accent-amber-soft), var(--surface-0) 70%); }
+    .av-btn-sec { display:inline-flex; align-items:center; padding:0 14px; font-size:0.875rem; font-weight:600; color:var(--text-secondary); border:1px solid var(--border); border-radius:var(--radius-full); white-space:nowrap; cursor:pointer; }
+    .av-btn-sec:hover:not([disabled]) { border-color:var(--border-hover); color:var(--text-primary); }
+    .av-btn-sec[disabled] { opacity:0.5; cursor:not-allowed; }
+</style>
+{% endblock %}

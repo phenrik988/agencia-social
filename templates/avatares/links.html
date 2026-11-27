@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block page_title %}Links da bio{% endblock %}
+
+{% block content %}
+<div class="max-w-[1100px]" x-data="{ novoAberto: {% if not links %}true{% else %}false{% endif %} }">
+
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-5">
+        <div>
+            <h2 style="font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; color: var(--text-primary); letter-spacing: -0.015em;">Links da bio</h2>
+            <p class="text-sm mt-1 max-w-[680px]" style="color: var(--text-secondary);">
+                Cada link curto aponta para um link de afiliado. Coloque o link curto na bio e, quando o produto mudar, troque só o destino aqui: a bio continua igual.
+            </p>
+        </div>
+        <button type="button" @click="novoAberto = !novoAberto" class="btn-brand flex items-center gap-1.5 cursor-pointer" style="width: auto; white-space: nowrap;">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            Novo link
+        </button>
+    </div>
+
+    {% if not saude.links_liberados %}
+    <div class="lk-aviso mb-5">
+        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 mt-0.5"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+        <div>
+            <strong>Posts com link travados neste avatar</strong> ({{ saude.motivo_trava_links }}).
+            Os links curtos funcionam normalmente, mas um post agendado com link na legenda ou no primeiro comentário não sai.
+            <a href="{% url 'avatares:saude' workspace_id=request.workspace.id %}" class="underline font-semibold">Ver saúde e aquecimento</a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Novo link -->
+    <div x-show="novoAberto" x-cloak class="lk-cartao mb-5">
+        <h3 class="text-sm font-semibold mb-3" style="color: var(--text-primary);">Novo link</h3>
+        <form method="post" action="{% url 'avatares:link_criar' workspace_id=request.workspace.id %}">
+            {% csrf_token %}
+            {% include "avatares/_link_campos.html" with form=form_novo %}
+            <div class="flex justify-end mt-4"><button type="submit" class="btn-brand cursor-pointer" style="width:auto;">Criar link</button></div>
+        </form>
+    </div>
+
+    <!-- Lista -->
+    {% if links %}
+    <div class="flex flex-col gap-3">
+        {% for lk in links %}
+        <article class="lk-cartao" x-data="{ editar: false, copiado: false }">
+            <div class="flex flex-col gap-3 md:flex-row md:items-center">
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 class="font-bold text-[0.975rem]" style="color: var(--text-primary);">{{ lk.titulo }}</h3>
+                        {% if lk.na_bio %}<span class="av-pill lk-pill-bio">Link da bio</span>{% endif %}
+                        {% if not lk.ativo %}<span class="av-pill lk-pill-off">Desativado</span>{% endif %}
+                        <span class="av-pill lk-pill-mkt lk-mkt-{{ lk.marketplace }}">{{ lk.get_marketplace_display }}</span>
+                    </div>
+                    <div class="flex items-center gap-2 mt-1.5 flex-wrap">
+                        <code class="lk-curto">{{ lk.url_curta }}</code>
+                        <button type="button" class="lk-mini" @click="navigator.clipboard.writeText('{{ lk.url_curta|escapejs }}'); copiado = true; setTimeout(() => copiado = false, 1500)">
+                            <span x-show="!copiado">Copiar</span><span x-show="copiado" x-cloak>Copiado!</span>
+                        </button>
+                    </div>
+                    <div class="text-[0.8125rem] mt-1.5 truncate" style="color: var(--text-secondary);">
+                        → <a href="{{ lk.destino }}" target="_blank" rel="noopener noreferrer" class="hover:underline" title="{{ lk.destino }}">{{ lk.destino_curto }}</a>
+                    </div>
+                    <div class="text-[0.75rem] mt-1" style="color: var(--text-tertiary);">
+                        Catálogo FB/IG:
+                        {% if lk.produto_catalogo_id %}<code class="lk-id">{{ lk.produto_catalogo_id }}</code>{% else %}<span style="color: var(--text-ghost);">não vinculado</span>{% endif %}
+                    </div>
+                </div>
+                <div class="flex items-center gap-4 flex-shrink-0">
+                    <div class="text-center">
+                        <div class="font-bold text-lg" style="color: var(--text-primary);">{{ lk.cliques }}</div>
+                        <div class="text-[0.6875rem]" style="color: var(--text-tertiary);">clique{{ lk.cliques|pluralize }}</div>
+                    </div>
+                    <div class="text-[0.75rem] text-right" style="color: var(--text-tertiary); min-width: 92px;">
+                        {% if lk.ultimo_clique_em %}último clique<br>{{ lk.ultimo_clique_em|date:"d/m H:i" }}{% else %}sem cliques<br>ainda{% endif %}
+                    </div>
+                    <button type="button" class="av-btn-sec" style="height: 34px;" @click="editar = !editar" x-text="editar ? 'Fechar' : 'Editar'">Editar</button>
+                </div>
+            </div>
+
+            <div x-show="editar" x-cloak class="mt-4 pt-4 border-t" style="border-color: var(--border);">
+                <form method="post" action="{% url 'avatares:link_salvar' workspace_id=request.workspace.id link_id=lk.id %}">
+                    {% csrf_token %}
+                    {% include "avatares/_link_campos.html" with form=lk.form %}
+                    <div class="flex items-center justify-between mt-4 gap-3">
+                        <button type="submit" form="apagar-{{ lk.id }}" class="lk-apagar">Apagar link</button>
+                        <button type="submit" class="btn-brand cursor-pointer" style="width:auto;">Salvar</button>
+                    </div>
+                </form>
+                <form id="apagar-{{ lk.id }}" method="post" action="{% url 'avatares:link_apagar' workspace_id=request.workspace.id link_id=lk.id %}" onsubmit="return confirm('Apagar este link? Quem clicar nele vai ver “link não encontrado”.');">{% csrf_token %}</form>
+
+                {% if lk.trocas.all %}
+                <div class="mt-4">
+                    <div class="text-[0.6875rem] font-semibold uppercase tracking-wider mb-1.5" style="color: var(--text-tertiary);">Histórico de destinos</div>
+                    <ul class="flex flex-col gap-1 text-[0.75rem]" style="color: var(--text-secondary);">
+                        {% for t in lk.trocas.all|slice:":8" %}
+                        <li class="truncate">{{ t.trocado_em|date:"d/m/Y H:i" }} · <span style="color: var(--text-tertiary);">{{ t.destino_antigo|truncatechars:60 }}</span> → {{ t.destino_novo|truncatechars:60 }}{% if t.trocado_por %} · {{ t.trocado_por.name|default:t.trocado_por.email }}{% endif %}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="av-vazio" style="padding: 40px 24px;">Nenhum link ainda. Crie o primeiro e coloque o link curto na bio do avatar.</div>
+    {% endif %}
+
+    <p class="text-[0.75rem] mt-5 max-w-[760px]" style="color: var(--text-tertiary);">
+        O redirecionamento manda todo mundo para o mesmo destino e conta cada clique. Atenção: o Mercado Livre proíbe encurtar ou mascarar o link de afiliado dele;
+        para links do ML, prefira colocar o link oficial direto ou confira as regras do programa antes.
+    </p>
+</div>
+
+<style>
+    .lk-cartao { background:var(--surface-0); border:1px solid var(--border); border-radius:var(--radius-xl); padding:16px 18px; box-shadow:var(--shadow-xs); }
+    .lk-aviso { display:flex; gap:10px; padding:12px 14px; border-radius:12px; background:var(--accent-amber-soft); color:#92400E; font-size:0.8125rem; line-height:1.45; }
+    .lk-curto { font-size:0.8125rem; padding:3px 8px; border-radius:8px; background:var(--primary-soft); color:var(--primary); font-weight:600; }
+    .lk-id { font-size:0.75rem; padding:1px 6px; border-radius:6px; background:var(--surface-page); color:var(--text-primary); }
+    .lk-mini { font-size:0.75rem; font-weight:600; padding:3px 9px; border-radius:9999px; border:1px solid var(--border); color:var(--text-secondary); cursor:pointer; }
+    .lk-mini:hover { border-color:var(--border-hover); color:var(--text-primary); }
+    .lk-apagar { font-size:0.8125rem; font-weight:600; color:#BE123C; cursor:pointer; }
+    .lk-apagar:hover { text-decoration:underline; }
+    .av-pill { display:inline-block; font-size:0.6875rem; font-weight:600; padding:1px 7px; border-radius:9999px; }
+    .lk-pill-bio { background:var(--primary-soft); color:var(--primary); }
+    .lk-pill-off { background:var(--surface-page); color:var(--text-tertiary); }
+    .lk-pill-mkt { background:var(--surface-page); color:var(--text-secondary); }
+    .lk-mkt-shopee { background:#FFEDE6; color:#C2410C; }
+    .lk-mkt-mercado_livre { background:#FFF9C4; color:#854D0E; }
+    .lk-mkt-amazon { background:#FEF3C7; color:#92400E; }
+    .lk-mkt-aliexpress { background:#FEE2E2; color:#B91C1C; }
+    .lk-mkt-tiktok_shop { background:#E0F2FE; color:#0369A1; }
+    .av-vazio { text-align:center; font-size:0.8125rem; color:var(--text-tertiary); padding:14px; border:1px dashed var(--border-hover); border-radius:10px; }
+    .av-btn-sec { display:flex; align-items:center; padding:0 14px; font-size:0.875rem; font-weight:600; color:var(--text-secondary); border:1px solid var(--border); border-radius:var(--radius-full); white-space:nowrap; cursor:pointer; }
+    .av-btn-sec:hover { border-color:var(--border-hover); color:var(--text-primary); }
+    .lk-campo-lbl { display:block; font-size:0.75rem; font-weight:600; margin-bottom:4px; color:var(--text-secondary); }
+    .lk-ajuda { display:block; font-size:0.6875rem; margin-top:3px; color:var(--text-tertiary); }
+</style>
+{% endblock %}

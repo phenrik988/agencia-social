@@ -9,6 +9,7 @@ from django.views.static import serve
 
 from apps.accounts.views import health_check
 from apps.api.api import api as agent_api
+from apps.avatares import views_avatar as avatares_links
 from apps.oauth_server import views as oauth_views
 
 logger = logging.getLogger(__name__)
@@ -25,6 +26,8 @@ urlpatterns = [
     path("organizations/api-keys/", include("apps.api_keys.urls")),
     path("avatares/", include("apps.avatares.urls")),  # fork: tela inicial de avatares
     path("ptbr/", include("apps.ptbr.urls")),  # fork: script de tradução no navegador
+    path("l/<str:codigo>", avatares_links.link_redirecionar, name="link_roteado"),  # fork: link da bio
+    path("l/<str:codigo>/", avatares_links.link_redirecionar),
     path("workspaces/", include("apps.workspaces.urls")),
     path("members/", include("apps.members.urls")),
     path("settings/", include("apps.settings_manager.urls")),

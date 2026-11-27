@@ -66,7 +66,10 @@
                 <div class="av-foto flex items-center justify-center text-white font-bold text-lg" style="background: {{ av.primary_color|default:'var(--primary)' }};">{{ av.name|make_list|first|upper }}</div>
                 {% endif %}
                 <div class="min-w-0 flex-1">
-                    <h3 class="font-bold text-[1.0625rem] truncate" style="color: var(--text-primary);">{{ av.name }}</h3>
+                    <h3 class="font-bold text-[1.0625rem] truncate flex items-center gap-2" style="color: var(--text-primary);">
+                        <span class="av-luz av-luz-{{ c.cor_geral }}" title="{% if c.cor_geral == 'verde' %}Tudo certo{% elif c.cor_geral == 'amarelo' %}Atenção: veja conta, proxy ou perfis{% else %}Problema: veja conta, proxy ou perfis{% endif %}"></span>
+                        <span class="truncate">{{ av.name }}</span>
+                    </h3>
                     <p class="text-[0.8125rem] leading-snug" style="color: var(--text-secondary);">
                         {% if av.description %}{{ av.description|truncatechars:90 }}{% else %}<span style="color: var(--text-ghost);">Sem descrição</span>{% endif %}
                     </p>
@@ -75,6 +78,25 @@
                     <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06A1.65 1.65 0 0019.32 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
                 </a>
             </header>
+
+            <!-- Saúde e aquecimento -->
+            {% with s=c.saude %}
+            <a href="{% url 'avatares:saude' workspace_id=av.id %}" class="av-saude mx-5 mt-3" title="Abrir saúde e aquecimento">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="av-estagio av-estagio-{{ s.estagio }}">{{ s.estagio_label }}</span>
+                    <span class="text-[0.6875rem]" style="color: var(--text-tertiary);">{% if s.estagio == "maduro" %}aquecimento concluído{% else %}dia {{ s.dias_aquecimento }} de 21{% endif %}</span>
+                </div>
+                <div class="av-barra mt-1.5"><span style="width: {{ s.progresso_pct }}%;"></span></div>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-[0.75rem]" style="color: var(--text-secondary);">
+                    <span class="flex items-center gap-1.5"><span class="av-luz av-luz-{{ s.cor_saude }}"></span>Conta: <strong>{{ s.get_saude_conta_display }}</strong></span>
+                    <span class="flex items-center gap-1.5"><span class="av-luz av-luz-{{ s.cor_proxy }}"></span>Proxy: <strong>{{ s.get_proxy_status_display }}</strong></span>
+                    <span class="flex items-center gap-1 ml-auto font-semibold {% if s.links_liberados %}av-cor-ok{% else %}av-cor-aviso{% endif %}">
+                        <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/>{% if s.links_liberados %}<path d="M8 11V7a4 4 0 017.8-1.3"/>{% else %}<path d="M8 11V7a4 4 0 018 0v4"/>{% endif %}</svg>
+                        {% if s.links_liberados %}Links liberados{% else %}Links travados{% endif %}
+                    </span>
+                </div>
+            </a>
+            {% endwith %}
 
             <!-- Números -->
             <div class="grid grid-cols-4 gap-2 px-5 pt-4">
@@ -122,6 +144,17 @@
                 {% else %}
                 <div class="av-vazio">Nenhum perfil conectado ainda.</div>
                 {% endif %}
+                <a href="{% url 'avatares:links' workspace_id=av.id %}" class="av-bio" title="Links da bio">
+                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0"><path d="M10 13a5 5 0 007.07 0l3-3a5 5 0 00-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 00-7.07 0l-3 3a5 5 0 007.07 7.07l1.5-1.5"/></svg>
+                    {% if c.link_bio %}
+                    <span class="truncate flex-1"><strong>/l/{{ c.link_bio.codigo }}</strong> → {{ c.link_bio.get_marketplace_display }}</span>
+                    <span class="flex-shrink-0" style="color: var(--text-tertiary);">{{ c.link_bio.cliques }} clique{{ c.link_bio.cliques|pluralize }}{% if c.links_total > 1 %} · +{{ c.links_total|add:"-1" }} link{{ c.links_total|add:"-1"|pluralize }}{% endif %}</span>
+                    {% elif c.links_total %}
+                    <span class="truncate flex-1">{{ c.links_total }} link{{ c.links_total|pluralize }} · nenhum marcado como bio</span>
+                    {% else %}
+                    <span class="truncate flex-1" style="color: var(--text-tertiary);">Sem link da bio. Criar link</span>
+                    {% endif %}
+                </a>
                 <a href="{% url 'social_accounts:connect' workspace_id=av.id %}" class="av-conectar">
                     <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
                     Conectar perfil
@@ -170,5 +203,19 @@
     .av-btn-sec { display:flex; align-items:center; padding:0 14px; font-size:0.875rem; font-weight:600; color:var(--text-secondary); border:1px solid var(--border); border-radius:var(--radius-full); white-space:nowrap; }
     .av-btn-sec:hover { border-color:var(--border-hover); color:var(--text-primary); }
     .av-btn-erro { color:#BE123C; border-color:#FECDD3; }
+    .av-luz { width:10px; height:10px; border-radius:9999px; flex-shrink:0; display:inline-block; }
+    h3 .av-luz { width:11px; height:11px; box-shadow:0 0 0 3px rgba(0,0,0,0.05); }
+    .av-luz-verde { background:#10B981; } .av-luz-amarelo { background:#F59E0B; } .av-luz-vermelho { background:#EF4444; } .av-luz-cinza { background:#CBD5E1; }
+    .av-saude { display:block; padding:10px 12px; border-radius:12px; border:1px solid var(--border); text-decoration:none; transition:border-color var(--dur-base) var(--ease-out); }
+    .av-saude:hover { border-color:var(--border-hover); }
+    .av-estagio { font-size:0.6875rem; font-weight:700; padding:1px 8px; border-radius:9999px; }
+    .av-estagio-novo { background:#E0E7FF; color:#4338CA; }
+    .av-estagio-aquecendo { background:var(--accent-amber-soft); color:#B45309; }
+    .av-estagio-maduro { background:var(--accent-emerald-soft); color:#047857; }
+    .av-barra { height:5px; border-radius:9999px; background:var(--surface-page); overflow:hidden; }
+    .av-barra span { display:block; height:100%; border-radius:9999px; background:linear-gradient(90deg,#F59E0B,#10B981); }
+    .av-cor-ok { color:#047857; } .av-cor-aviso { color:#B45309; }
+    .av-bio { display:flex; align-items:center; gap:8px; margin-top:8px; padding:8px 10px; font-size:0.8125rem; color:var(--text-primary); border-radius:10px; background:var(--surface-page); text-decoration:none; }
+    .av-bio:hover { background:var(--primary-soft); }
 </style>
 {% endblock %}

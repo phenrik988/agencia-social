@@ -9,7 +9,7 @@ para o fork continuar fácil de atualizar com o projeto original.
 from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Sum
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -19,6 +19,8 @@ from apps.members.decorators import require_org_role
 from apps.members.models import OrgMembership, WorkspaceMembership
 from apps.social_accounts.models import SocialAccount
 from apps.workspaces.models import Workspace
+
+from .models import LinkRoteado, SaudeAvatar, saude_do_avatar
 
 PENDENTES_APROVACAO = [
     PlatformPost.Status.PENDING_REVIEW,
@@ -34,6 +36,17 @@ def _avatares_do_usuario(user):
         .order_by("workspace__name")
     )
     return [m.workspace for m in memberships]
+
+
+_PESO = {"cinza": 0, "verde": 0, "amarelo": 1, "vermelho": 2}
+_COR_PERFIL = {"connected": "verde", "token_expiring": "amarelo"}
+
+
+def _cor_geral(saude, perfis):
+    """Semáforo do avatar: a pior cor entre conta, proxy e conexão dos perfis."""
+    cores = [saude.cor_saude, saude.cor_proxy] + [_COR_PERFIL.get(p.connection_status, "vermelho") for p in perfis]
+    pior = max(cores, key=lambda c: _PESO[c])
+    return "verde" if _PESO[pior] == 0 else pior
 
 
 @login_required
@@ -61,8 +74,20 @@ def hub(request):
         )
     }
 
+    fichas = {f.workspace_id: f for f in SaudeAvatar.objects.filter(workspace_id__in=ids)}
+    links_bio = {lk.workspace_id: lk for lk in LinkRoteado.objects.filter(workspace_id__in=ids, na_bio=True)}
+    links_num = {
+        linha["workspace_id"]: linha
+        for linha in LinkRoteado.objects.filter(workspace_id__in=ids)
+        .values("workspace_id")
+        .annotate(total=Count("id"), cliques=Sum("cliques"))
+    }
+
     cards = []
     for avatar in avatares:
+        if avatar.id in fichas:
+            avatar.saude_avatar = fichas[avatar.id]
+        saude = saude_do_avatar(avatar)
         perfis = perfis_por_avatar[avatar.id]
         n = numeros.get(avatar.id, {})
         cards.append(
@@ -77,6 +102,11 @@ def hub(request):
                 "com_problema": sum(
                     1 for p in perfis if p.connection_status != SocialAccount.ConnectionStatus.CONNECTED
                 ),
+                "saude": saude,
+                "cor_geral": _cor_geral(saude, perfis),
+                "link_bio": links_bio.get(avatar.id),
+                "links_total": links_num.get(avatar.id, {}).get("total", 0),
+                "links_cliques": links_num.get(avatar.id, {}).get("cliques") or 0,
             }
         )
 

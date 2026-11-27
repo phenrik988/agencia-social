@@ -7,6 +7,7 @@ class AvataresConfig(AppConfig):
     verbose_name = "Avatares"
 
     def ready(self):
-        from . import demo_guard
+        from . import demo_guard, travas
 
         demo_guard.aplicar()
+        travas.aplicar()
