@@ -10,7 +10,7 @@
 
 O Dashboard nunca renderiza vídeo. A rota ocupa toda a viewport à direita da sidebar, sem container, margens, padding ou scroll de página. A composição segue as referências PicGen: Outfit local, fundo `#0d0d0d`, cards com painéis internos, acentos `#6DB5FF`/`#FEFA3D`/`#FF5DE7`, nós distribuídos livremente, conexões Bézier e dock vertical. O canvas possui arrasto, pan/zoom e posições persistidas no navegador. Título, status, zoom e mensagens são overlays; Jobs recentes abrem em painel retrátil e a fila de vídeos fica no drawer de Storage. Um `fetch` JSON a cada 5 segundos atualiza somente estados e progresso, sem redesenhar o canvas; os webhooks atualizam o banco em tempo real.
 
-No canvas, gire a roda do mouse para aproximar ou afastar no ponto do cursor. Não é preciso pressionar Ctrl ou ⌘; os painéis laterais mantêm a rolagem normal.
+No canvas, gire a roda do mouse para aproximar ou afastar no ponto do cursor. O zoom acompanha a intensidade da rolagem, sem precisar de Ctrl ou ⌘; os painéis laterais mantêm a rolagem normal.
 
 ## Configuração
 

@@ -82,13 +82,17 @@
       });
     }
 
-    function draw() {
+    function drawCamera() {
       world.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${scale})`;
       viewport.style.backgroundPosition = `${pan.x}px ${pan.y}px`;
+      zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    function draw() {
+      drawCamera();
       nodes.forEach((node, index) => {
         node.style.transform = `translate(${positions[index].x}px, ${positions[index].y}px)`;
       });
-      zoomLabel.textContent = `${Math.round(scale * 100)}%`;
       drawEdges();
     }
 
@@ -110,16 +114,17 @@
     }
 
     function zoomAt(nextScale, clientX, clientY) {
+      const clamped = Math.max(0.2, Math.min(1.8, nextScale));
+      if (clamped === scale) return;
       const bounds = viewport.getBoundingClientRect();
       const x = (clientX ?? bounds.left + bounds.width / 2) - bounds.left;
       const y = (clientY ?? bounds.top + bounds.height / 2) - bounds.top;
-      const clamped = Math.max(0.45, Math.min(1.8, nextScale));
       pan = {
         x: x - ((x - pan.x) / scale) * clamped,
         y: y - ((y - pan.y) / scale) * clamped,
       };
       scale = clamped;
-      draw();
+      drawCamera();
     }
 
     function setStage(number, state, detail) {
@@ -220,9 +225,13 @@
     viewport.addEventListener(
       "wheel",
       (event) => {
-        if (event.deltaY === 0) return;
+        // Normalize wheel units before the first layout read (Firefox reports lines).
+        const mode = event.deltaMode;
+        const unit = mode === 1 ? 40 : mode === 2 ? viewport.clientHeight : 1;
+        const delta = Math.max(-240, Math.min(240, event.deltaY * unit));
+        if (delta === 0) return;
         event.preventDefault();
-        zoomAt(scale * (event.deltaY < 0 ? 1.1 : 1 / 1.1), event.clientX, event.clientY);
+        zoomAt(scale * Math.exp(-delta * 0.001), event.clientX, event.clientY);
       },
       { passive: false },
     );

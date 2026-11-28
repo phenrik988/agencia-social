@@ -11,5 +11,5 @@
 
 {% block extra_js %}
 <script src="{% static 'js/workflow_canvas.js' %}"></script>
-<script>window.WorkflowCanvas.init(document.querySelector('[data-workflow-canvas]'));</script>
+<script nonce="{{ request.csp_nonce }}">window.WorkflowCanvas.init(document.querySelector('[data-workflow-canvas]'));</script>
 {% endblock %}
